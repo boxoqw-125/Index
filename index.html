@@ -1,0 +1,3978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Consolidación de Nómina</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --naranja: #FF6B35;
+            --amarillo: #F7B801;
+            --morado: #7B2CBF;
+            --morado-oscuro: #5A189A;
+            --morado-claro: #9D4EDD;
+            --naranja-claro: #FF8C61;
+            --fondo: #F8F9FA;
+            --blanco: #FFFFFF;
+            --gris: #6C757D;
+            --gris-claro: #E9ECEF;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--morado) 0%, var(--morado-oscuro) 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            display: flex;
+            min-height: calc(100vh - 100px);
+        }
+
+        .sidebar {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            padding: 2rem 0;
+        }
+
+        .menu-item {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--gris);
+            font-weight: 500;
+        }
+
+        .menu-item:hover {
+            background: var(--gris-claro);
+            color: var(--morado);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(123, 44, 191, 0.1) 0%, transparent 100%);
+            border-left-color: var(--morado);
+            color: var(--morado);
+        }
+
+        .menu-icon {
+            width: 20px;
+            height: 20px;
+            font-size: 1.2rem;
+        }
+
+        .content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .module {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .module.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--gris-claro);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            color: var(--morado);
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--naranja) 0%, var(--naranja-claro) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--morado) 0%, var(--morado-claro) 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(123, 44, 191, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--amarillo) 0%, #FFC107 100%);
+            color: #333;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(247, 184, 1, 0.4);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--morado);
+            font-weight: 600;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--gris-claro);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--morado);
+        }
+
+        td select.form-control {
+            min-width: 180px;
+            cursor: pointer;
+            background-color: white;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--morado) 0%, var(--morado-oscuro) 100%);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--gris-claro);
+        }
+
+        tr:hover {
+            background: rgba(123, 44, 191, 0.05);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--naranja);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+
+        .stat-card.morado {
+            border-left-color: var(--morado);
+        }
+
+        .stat-card.amarillo {
+            border-left-color: var(--amarillo);
+        }
+
+        .stat-label {
+            color: var(--gris);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--morado);
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-warning {
+            background: #FFF3CD;
+            border-left: 4px solid var(--amarillo);
+            color: #856404;
+        }
+
+        .alert-success {
+            background: #D4EDDA;
+            border-left: 4px solid #28A745;
+            color: #155724;
+        }
+
+        .alert-info {
+            background: #D1ECF1;
+            border-left: 4px solid #17A2B8;
+            color: #0C5460;
+        }
+
+        .alert-danger {
+            background: #F8D7DA;
+            border-left: 4px solid #DC3545;
+            color: #721C24;
+        }
+
+        .file-upload {
+            border: 2px dashed var(--morado);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            background: rgba(123, 44, 191, 0.05);
+            border-color: var(--naranja);
+        }
+
+        .file-upload input[type="file"] {
+            display: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #28A745;
+            color: white;
+        }
+
+        .badge-danger {
+            background: #DC3545;
+            color: white;
+        }
+
+        .badge-info {
+            background: #17A2B8;
+            color: white;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 1rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--fondo);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-bold {
+            font-weight: bold;
+        }
+
+        .color-morado {
+            color: var(--morado);
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .provision-badge {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 0.25rem;
+            background: linear-gradient(135deg, var(--naranja) 0%, var(--naranja-claro) 100%);
+            color: white;
+        }
+
+        .provision-badge.asalariado {
+            background: linear-gradient(135deg, #28A745 0%, #20C997 100%);
+        }
+
+        .provision-badge.asimilado {
+            background: linear-gradient(135deg, #17A2B8 0%, #138496 100%);
+        }
+
+        .provision-badge.ambos {
+            background: linear-gradient(135deg, var(--morado) 0%, var(--morado-claro) 100%);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--gris-claro);
+        }
+
+        .modal-close {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gris);
+            background: none;
+            border: none;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: var(--morado);
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #28A745 0%, #20C997 100%);
+            color: white;
+        }
+        
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Sistema de Consolidación de Nómina</h1>
+        <p>Gestión integral de recursos humanos y reportes financieros</p>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="menu-item active" onclick="showModule('dashboard')">
+                <span class="menu-icon">📊</span>
+                Dashboard
+            </div>
+            <div class="menu-item" onclick="showModule('empleados')">
+                <span class="menu-icon">👥</span>
+                Empleados
+            </div>
+            <div class="menu-item" onclick="showModule('carga-nomina')">
+                <span class="menu-icon">📤</span>
+                Carga de Nómina
+            </div>
+            <div class="menu-item" onclick="showModule('budget')">
+                <span class="menu-icon">💰</span>
+                Budget
+            </div>
+            <div class="menu-item" onclick="showModule('conceptos')">
+                <span class="menu-icon">📋</span>
+                Conceptos
+            </div>
+            <div class="menu-item" onclick="showModule('costo-laboral')">
+                <span class="menu-icon">💼</span>
+                Costo Laboral
+            </div>
+             <div class="menu-item" onclick="showModule('seguro-gastos')">
+                <span class="menu-icon">🏥</span>
+                Seguro Gastos Medicos
+            </div>
+            <div class="menu-item" onclick="showModule('contabilidad')">
+                <span class="menu-icon">📚</span>
+                Asiento Contable
+            </div>
+            <div class="menu-item" onclick="showModule('cuentas')">
+                <span class="menu-icon">🏦</span>
+                Catálogo de Cuentas
+            </div>
+        </div>
+
+        <div class="content">
+            <div id="dashboard" class="module active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Empleados Activos</div>
+                        <div class="stat-value" id="totalEmpleados">0</div>
+                    </div>
+                    <div class="stat-card morado">
+                        <div class="stat-label">Percepciones Mes Actual</div>
+                        <div class="stat-value" id="totalPercepciones">$0</div>
+                    </div>
+                    <div class="stat-card amarillo">
+                        <div class="stat-label">Obligaciones Mes Actual</div>
+                        <div class="stat-value" id="totalObligaciones">$0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Costo Total Mes Actual</div>
+                        <div class="stat-value" id="costoTotal">$0</div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info" style="margin-bottom: 2rem;">
+                    <strong>Nota:</strong> Todos los totales se calculan sumando cada concepto según su clasificación en el módulo de Conceptos.
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Nómina por Departamento</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartDepartamentos"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Comparativa Mensual</h2>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartMensual"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Budget vs Real</h2>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartBudget"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="empleados" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Gestión de Empleados</h2>
+                        <button class="btn btn-primary" onclick="mostrarFormEmpleado()">+ Nuevo Empleado</button>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔑 Paso 1: Registra tus empleados</strong><br>
+                        Los empleados son la base del sistema. El código de empleado es la clave que relaciona todos los datos de nómina.
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Filtrar por Tipo</label>
+                            <select class="form-control" id="filtroTipo" onchange="filtrarEmpleados()">
+                                <option value="">Todos</option>
+                                <option value="asalariado">Asalariados</option>
+                                <option value="asimilado">Asimilados a Salario</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Filtrar por Centro de Costo</label>
+                            <select class="form-control" id="filtroCentroCosto" onchange="filtrarEmpleados()">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Filtrar por Estado</label>
+                            <select class="form-control" id="filtroEstado" onchange="filtrarEmpleados()">
+                                <option value="">Todos</option>
+                                <option value="activo">Activo</option>
+                                <option value="inactivo">Inactivo</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Buscar por Nombre</label>
+                            <input type="text" class="form-control" id="buscarEmpleado" placeholder="Nombre..." oninput="filtrarEmpleados()">
+                        </div>
+                    </div>
+
+                    <div id="formEmpleado" style="display: none; margin-bottom: 2rem;">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Código Empleado *</label>
+                                <input type="text" class="form-control" id="empCodigo" placeholder="Ej: 001">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Nombre Completo *</label>
+                                <input type="text" class="form-control" id="empNombre" placeholder="Nombre completo">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Centro de Costo *</label>
+                                <input type="text" class="form-control" id="empCentroCosto" placeholder="Ej: Administración">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Fecha de Ingreso *</label>
+                                <input type="date" class="form-control" id="empFechaIngreso">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Fecha de Baja</label>
+                                <input type="date" class="form-control" id="empFechaBaja">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Tipo de Empleado *</label>
+                                <select class="form-control" id="empTipo">
+                                    <option value="asalariado">Asalariado</option>
+                                    <option value="asimilado">Asimilado a Salario</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Estado</label>
+                                <select class="form-control" id="empEstado">
+                                    <option value="activo">Activo</option>
+                                    <option value="inactivo">Inactivo</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="guardarEmpleado()">Guardar</button>
+                            <button class="btn btn-secondary" onclick="cancelarEmpleado()">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="tablaEmpleados">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Nombre</th>
+                                    <th>Tipo</th>
+                                    <th>Centro de Costo</th>
+                                    <th>Fecha Ingreso</th>
+                                    <th>Antigüedad</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyEmpleados"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="carga-nomina" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Cargar Nómina Quincenal</h2>
+                    </div>
+
+                    <div class="alert alert-warning" id="alertaCargaNomina">
+                        <strong>⚠️ REQUISITO PREVIO:</strong> Debes tener empleados registrados antes de cargar nómina. Los códigos de empleado en el archivo deben coincidir con los registrados en el sistema.
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Tipo de Nómina *</label>
+                            <select class="form-control" id="tipoNomina">
+                                <option value="asalariado">Asalariados</option>
+                                <option value="asimilado">Asimilados a Salario</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Año</label>
+                            <select class="form-control" id="anioNomina">
+                                <option value="2024">2024</option>
+                                <option value="2025" selected>2025</option>
+                                <option value="2026">2026</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Mes</label>
+                            <select class="form-control" id="mesNomina">
+                                <option value="01">Enero</option>
+                                <option value="02">Febrero</option>
+                                <option value="03">Marzo</option>
+                                <option value="04">Abril</option>
+                                <option value="05">Mayo</option>
+                                <option value="06">Junio</option>
+                                <option value="07">Julio</option>
+                                <option value="08">Agosto</option>
+                                <option value="09">Septiembre</option>
+                                <option value="10" selected>Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Quincena</label>
+                            <select class="form-control" id="quincenaNomina">
+                                <option value="Q1">Primera Quincena (1-15)</option>
+                                <option value="Q2">Segunda Quincena (16-fin de mes)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: flex-end;">
+                            <button class="btn btn-secondary" onclick="verResumenPeriodo()" style="width: 100%;">Ver Resumen</button>
+                        </div>
+                    </div>
+
+                    <div class="file-upload" onclick="document.getElementById('fileNomina').click()">
+                        <input type="file" id="fileNomina" accept=".xlsx,.xls" onchange="handleNominaFile(event)">
+                        <p style="color: var(--morado); font-size: 1.1rem; margin-bottom: 0.5rem;">📄 Seleccionar archivo de nómina</p>
+                        <p style="color: var(--gris); font-size: 0.9rem;">Formatos aceptados: .xlsx, .xls</p>
+                    </div>
+
+                    <div id="validacionConceptos" style="display: none; margin-top: 1.5rem;">
+                        <div class="alert alert-warning">
+                            <strong>Atención:</strong> Se encontraron conceptos nuevos. Selecciona los que deseas agregar:
+                        </div>
+                        <div class="checkbox-group" id="conceptosNuevos"></div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="confirmarCargaNomina()">Confirmar y Cargar</button>
+                            <button class="btn btn-secondary" onclick="cancelarCargaNomina()">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <div id="resultadoCarga" style="margin-top: 1.5rem;"></div>
+                </div>
+
+                <div class="card" id="vistaPrevia" style="display: none;">
+                    <div class="card-header">
+                        <h2 class="card-title">Vista Previa de Nómina Cargada</h2>
+                    </div>
+                    <div class="table-container">
+                        <table id="tablaPreviewNomina">
+                            <thead id="theadPreview"></thead>
+                            <tbody id="tbodyPreview"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="budget" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Gestión de Budget</h2>
+                    </div>
+                    
+                    <div class="file-upload" onclick="document.getElementById('fileBudget').click()">
+                        <input type="file" id="fileBudget" accept=".xlsx,.xls" onchange="handleBudgetFile(event)">
+                        <p style="color: var(--morado); font-size: 1.1rem; margin-bottom: 0.5rem;">Cargar Budget Anual</p>
+                        <p style="color: var(--gris); font-size: 0.9rem;">El archivo debe contener: Mes, Cuenta Contable, Centro de Costo, Importe MXN, Importe USD</p>
+                    </div>
+
+                    <div id="resultadoBudget" style="margin-top: 1.5rem;"></div>
+
+                    <div class="table-container" style="margin-top: 2rem;">
+                        <table id="tablaBudget">
+                            <thead>
+                                <tr>
+                                    <th>Mes</th>
+                                    <th>Cuenta Contable</th>
+                                    <th>Centro de Costo</th>
+                                    <th>Importe MXN</th>
+                                    <th>Importe USD</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyBudget"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="conceptos" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Base de Datos de Conceptos</h2>
+                        <div style="display: flex; gap: 1rem;">
+                            <button class="btn btn-warning" onclick="mostrarGestionTipos()">Gestionar Tipos</button>
+                            <button class="btn btn-primary" onclick="mostrarFormConcepto()">+ Nuevo Concepto</button>
+                        </div>
+                    </div>
+
+                    <div id="gestionTipos" style="display: none; margin-bottom: 2rem; background: var(--gris-claro); padding: 1.5rem; border-radius: 8px;">
+                        <h3 style="color: var(--morado); margin-bottom: 1rem;">Gestionar Tipos de Conceptos</h3>
+                        <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                            <input type="text" class="form-control" id="nuevoTipoConcepto" placeholder="Nuevo tipo de concepto..." style="flex: 1;">
+                            <button class="btn btn-primary" onclick="agregarNuevoTipo()">Agregar Tipo</button>
+                            <button class="btn btn-secondary" onclick="cerrarGestionTipos()">Cerrar</button>
+                        </div>
+                        <div id="listaTipos" style="display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
+                    </div>
+
+                    <div id="formConcepto" style="display: none; margin-bottom: 2rem;">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Nombre del Concepto</label>
+                                <input type="text" class="form-control" id="conceptoNombre">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Tipo</label>
+                                <select class="form-control" id="conceptoTipo"></select>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="guardarConcepto()">Guardar</button>
+                            <button class="btn btn-secondary" onclick="cancelarConcepto()">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <div id="resumenConceptos" style="margin-bottom: 1.5rem;"></div>
+
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Filtrar por Tipo</label>
+                            <select class="form-control" id="filtroTipoConcepto" onchange="filtrarConceptos()">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Buscar Concepto</label>
+                            <input type="text" class="form-control" id="buscarConcepto" placeholder="Nombre..." oninput="filtrarConceptos()">
+                        </div>
+                    </div>
+
+                    <p style="color: var(--gris); margin-bottom: 1rem;">
+                        Conceptos de nómina almacenados. Puedes cambiar el tipo directamente desde la tabla.
+                    </p>
+                    <div class="table-container">
+                        <table id="tablaConceptos">
+                            <thead>
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th>Tipo</th>
+                                    <th>Fecha Registro</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyConceptos"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+         <!-- COSTO LABORAL -->
+            <div id="costo-laboral" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Costo Laboral por Empleado</h2>
+                        <div style="display: flex; gap: 1rem;">
+                            <button class="btn btn-secondary" onclick="mostrarModalFiltrosExportacion()">📊 Exportar a Excel</button>
+                            <button class="btn btn-warning" onclick="mostrarConfigProvisiones()">⚙️ Configurar Provisiones</button>
+                            <button class="btn btn-primary" onclick="mostrarFormProvision()">+ Agregar Provisión Mensual</button>
+                        </div>
+                    </div>
+            
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Filtrar por Periodo</label>
+                            <select class="form-control" id="filtroPeriodoCosto" onchange="filtrarCostoLaboral()">
+                                <option value="">Todos los periodos</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+                            <label class="form-label">Filtrar por Departamento</label>
+                            <select class="form-control" id="filtroDeptoCosto" onchange="filtrarCostoLaboral()">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                    </div>
+            
+                    <div class="table-container">
+                        <table id="tablaCostoLaboral">
+                            <thead id="theadCostoLaboral">
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Empleado</th>
+                                    <th>Total Percepciones</th>
+                                    <th>Total Deducciones</th>
+                                    <th>Neto a Pagar</th>
+                                    <th>Obligaciones Patronales</th>
+                                    <th>Amortización Seguro</th>
+                                    <th>Costo Total Empresa</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyCostoLaboral"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Modal para Configurar Tipos de Provisiones -->
+            <div id="modalConfigProvisiones" class="modal-overlay">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="card-title">Configuración de Tipos de Provisiones</h2>
+                        <button class="modal-close" onclick="cerrarModalConfigProvisiones()">×</button>
+                    </div>
+                    
+                    <div class="alert alert-info" style="margin-bottom: 1.5rem;">
+                        <strong>💡 Información:</strong> Define los tipos de provisiones que se distribuirán proporcionalmente al sueldo de los empleados.
+                    </div>
+            
+                    <div class="form-group">
+                        <label class="form-label">Nombre de la Provisión</label>
+                        <input type="text" class="form-control" id="nuevaProvisionNombre" placeholder="Ej: Aguinaldo, PTU, Prima Vacacional">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Aplica para</label>
+                        <select class="form-control" id="nuevaProvisionTipo">
+                            <option value="asalariado">Solo Asalariados</option>
+                            <option value="asimilado">Solo Asimilados a Salario</option>
+                            <option value="ambos">Ambos Tipos</option>
+                        </select>
+                    </div>
+            
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="guardarTipoProvision()">Agregar Tipo</button>
+                        <button class="btn btn-secondary" onclick="cerrarModalConfigProvisiones()">Cerrar</button>
+                    </div>
+            
+                    <div style="margin-top: 2rem;">
+                        <h3 style="color: var(--morado); margin-bottom: 1rem;">Tipos Configurados</h3>
+                        <div id="listaProvisionesConfig"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Modal para Agregar Provisión Mensual -->
+            <div id="modalProvisionMensual" class="modal-overlay">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="card-title">Agregar Provisión Mensual</h2>
+                        <button class="modal-close" onclick="cerrarModalProvision()">×</button>
+                    </div>
+            
+                    <div class="form-group">
+                        <label class="form-label">Tipo de Provisión</label>
+                        <select class="form-control" id="provisionTipoSelect">
+                            <option value="">Seleccionar tipo...</option>
+                        </select>
+                    </div>
+            
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Año</label>
+                            <select class="form-control" id="provisionAnio">
+                                <option value="2024">2024</option>
+                                <option value="2025" selected>2025</option>
+                                <option value="2026">2026</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Mes</label>
+                            <select class="form-control" id="provisionMes">
+                                <option value="01">Enero</option>
+                                <option value="02">Febrero</option>
+                                <option value="03">Marzo</option>
+                                <option value="04">Abril</option>
+                                <option value="05">Mayo</option>
+                                <option value="06">Junio</option>
+                                <option value="07">Julio</option>
+                                <option value="08">Agosto</option>
+                                <option value="09">Septiembre</option>
+                                <option value="10" selected>Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                    </div>
+            
+                    <div class="form-group">
+                        <label class="form-label">Monto Total de la Provisión</label>
+                        <input type="number" step="0.01" class="form-control" id="provisionMonto" placeholder="0.00">
+                    </div>
+            
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="guardarProvisionMensual()">Guardar Provisión</button>
+                        <button class="btn btn-secondary" onclick="cerrarModalProvision()">Cancelar</button>
+                    </div>
+            
+                    <div style="margin-top: 2rem;">
+                        <h3 style="color: var(--morado); margin-bottom: 1rem;">Provisiones Registradas</h3>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Periodo</th>
+                                        <th>Tipo</th>
+                                        <th>Monto</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyProvisionesRegistradas"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal para Filtros de Exportación -->
+            <div id="modalFiltrosExportacion" class="modal-overlay">
+                <div class="modal-content" style="max-width: 700px;">
+                    <div class="modal-header">
+                        <h2 class="card-title">Filtros de Exportación a Excel</h2>
+                        <button class="modal-close" onclick="cerrarModalFiltrosExportacion()">×</button>
+                    </div>
+            
+                    <div class="alert alert-info" style="margin-bottom: 1.5rem;">
+                        <strong>💡 Personaliza tu exportación:</strong> Selecciona los datos específicos que deseas incluir en el archivo Excel.
+                    </div>
+            
+                    <!-- Filtro por Periodos -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <input type="checkbox" id="filtroTodosPeriodos" checked onchange="toggleFiltrosPeriodos()">
+                            <strong> Todos los Periodos</strong>
+                        </label>
+                    </div>
+            
+                    <div id="selectorPeriodos" style="display: none; margin-bottom: 1.5rem; background: var(--fondo); padding: 1rem; border-radius: 8px;">
+                        <label class="form-label">Seleccionar Periodos Específicos:</label>
+                        <div id="checkboxesPeriodos" style="max-height: 150px; overflow-y: auto;"></div>
+                    </div>
+            
+                    <!-- Filtro por Centro de Costo -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <input type="checkbox" id="filtroTodosCentros" checked onchange="toggleFiltrosCentros()">
+                            <strong> Todos los Centros de Costo</strong>
+                        </label>
+                    </div>
+            
+                    <div id="selectorCentros" style="display: none; margin-bottom: 1.5rem; background: var(--fondo); padding: 1rem; border-radius: 8px;">
+                        <label class="form-label">Seleccionar Centros de Costo:</label>
+                        <div id="checkboxesCentros"></div>
+                    </div>
+            
+                    <!-- Filtro por Tipo de Empleado -->
+                    <div class="form-group">
+                        <label class="form-label">Tipo de Empleado:</label>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="checkbox" id="filtroAsalariados" checked>
+                                <span class="provision-badge asalariado">Asalariados</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="checkbox" id="filtroAsimilados" checked>
+                                <span class="provision-badge asimilado">Asimilados</span>
+                            </label>
+                        </div>
+                    </div>
+            
+                    <!-- Opciones Adicionales -->
+                    <div class="form-group">
+                        <label class="form-label">Opciones Adicionales:</label>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="checkbox" id="incluirResumen" checked>
+                                Incluir hoja de Resumen Ejecutivo
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="checkbox" id="incluirProvisiones" checked>
+                                Incluir hoja de Provisiones
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="checkbox" id="incluirSubtotales" checked>
+                                Incluir subtotales por periodo
+                            </label>
+                        </div>
+                    </div>
+            
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="ejecutarExportacionFiltrada()">📊 Exportar con Filtros</button>
+                        <button class="btn btn-secondary" onclick="cerrarModalFiltrosExportacion()">Cancelar</button>
+                    </div>
+            
+                    <div style="margin-top: 1rem; padding: 1rem; background: var(--gris-claro); border-radius: 8px;">
+                        <small style="color: var(--gris);">
+                            <strong>Nota:</strong> Los datos exportados respetarán exactamente los filtros seleccionados. 
+                            Si no seleccionas ningún periodo o centro de costo, se exportarán todos.
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+         <!-- SEGURO DE GASTOS MEDICOS -->
+            <div id="seguro-gastos" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Amortizacion de Seguro de Gastos Medicos</h2>
+                        <button class="btn btn-primary" onclick="mostrarFormPoliza()">+ Nueva Poliza</button>
+                    </div>
+
+                    <div id="formPoliza" style="display: none; margin-bottom: 2rem;">
+                        <div class="grid-3">
+                            <div class="form-group">
+                                <label class="form-label">Codigo Empleado</label>
+                                <select class="form-control" id="polizaEmpleado">
+                                    <option value="">Seleccionar empleado...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Numero de Poliza</label>
+                                <input type="text" class="form-control" id="polizaNumero">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Fecha Inicio Vigencia</label>
+                                <input type="date" class="form-control" id="polizaVigenciaInicio">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Fecha Fin Vigencia</label>
+                                <input type="date" class="form-control" id="polizaVigenciaFin">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Prima Neta</label>
+                                <input type="number" step="0.01" class="form-control" id="polizaPrimaNeta">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Recargos</label>
+                                <input type="number" step="0.01" class="form-control" id="polizaRecargos">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Derechos de Poliza</label>
+                                <input type="number" step="0.01" class="form-control" id="polizaDerechos">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Gastos</label>
+                                <input type="number" step="0.01" class="form-control" id="polizaGastos">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">IVA</label>
+                                <input type="number" step="0.01" class="form-control" id="polizaIVA">
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="guardarPoliza()">Guardar Poliza</button>
+                            <button class="btn btn-secondary" onclick="cancelarPoliza()">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="tablaPolizas">
+                            <thead>
+                                <tr>
+                                    <th>Codigo Emp.</th>
+                                    <th>Empleado</th>
+                                    <th>Num. Poliza</th>
+                                    <th>Vigencia Inicio</th>
+                                    <th>Vigencia Fin</th>
+                                    <th>Importe a Amortizar</th>
+                                    <th>Total con IVA</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPolizas"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Amortizaciones por Mes</h2>
+                        <div>
+                            <select class="form-control" id="mesAmortizacion" style="width: 200px; display: inline-block;" onchange="actualizarTablaAmortizaciones()">
+                                <option value="">Seleccionar mes...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="tablaAmortizaciones">
+                            <thead>
+                                <tr>
+                                    <th>Codigo Emp.</th>
+                                    <th>Empleado</th>
+                                    <th>Num. Poliza</th>
+                                    <th>Centro de Costo</th>
+                                    <th>Dias del Mes</th>
+                                    <th>Importe Diario</th>
+                                    <th>Amortizacion Mensual</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyAmortizaciones"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="contabilidad" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Asiento Contable de Nómina</h2>
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <select class="form-control" id="periodoAsiento" style="width: 250px;">
+                                <option value="">Seleccione un periodo</option>
+                            </select>
+                            <button class="btn btn-warning" onclick="generarAsiento()">Generar Asiento</button>
+                        </div>
+                    </div>
+                    <div id="infoAsiento" style="margin-bottom: 1rem;"></div>
+                    <div class="table-container">
+                        <table id="tablaAsiento">
+                            <thead>
+                                <tr>
+                                    <th>Cuenta</th>
+                                    <th>Descripción</th>
+                                    <th>Debe</th>
+                                    <th>Haber</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyAsiento"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cuentas" class="module">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Catálogo de Cuentas Contables</h2>
+                        <button class="btn btn-primary" onclick="mostrarFormCuenta()">+ Nueva Cuenta</button>
+                    </div>
+
+                    <div id="formCuenta" style="display: none; margin-bottom: 2rem;">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Número de Cuenta</label>
+                                <input type="text" class="form-control" id="cuentaNumero">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Nombre de Cuenta</label>
+                                <input type="text" class="form-control" id="cuentaNombre">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Tipo</label>
+                                <select class="form-control" id="cuentaTipo">
+                                    <option value="debe">Debe</option>
+                                    <option value="haber">Haber</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Concepto Relacionado</label>
+                                <input type="text" class="form-control" id="cuentaConcepto" placeholder="Opcional">
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="guardarCuenta()">Guardar</button>
+                            <button class="btn btn-secondary" onclick="cancelarCuenta()">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="tablaCuentas">
+                            <thead>
+                                <tr>
+                                    <th>Número</th>
+                                    <th>Nombre</th>
+                                    <th>Tipo</th>
+                                    <th>Concepto Relacionado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyCuentas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let empleados = [];
+        let conceptos = [];
+        let nominaAcumulada = [];
+        let budgetData = [];
+        let cuentasContables = [];
+        let polizasSeguro = [];
+        let tempNominaData = null;
+        let tempNuevosConceptos = [];
+        let tiposConcepto = ['Percepcion', 'Deduccion', 'Obligacion Patronal', 'Otro'];
+        let provisionesConfig = []; // Configuración de tipos de provisiones
+        let provisionesMensuales = []; // Provisiones por mes
+
+        function inicializarDatos() {
+            // No cargar empleados de ejemplo - el usuario debe agregarlos manualmente
+            empleados = [];
+
+            // Cargar conceptos por defecto
+            const PERCEPCIONES = ['Sueldo', 'Premio Asistencia', 'Premio Puntualidad', 'Vacaciones a tiempo', 'Prima de vacaciones a tiempo'];
+            const DEDUCCIONES = ['Ret. Inv. Y Vida', 'Ret. Cesantia', 'I.S.R. (mes)', 'I.M.S.S.', 'Pension Alimenticia'];
+            const OBLIGACIONES = ['Invalidez y Vida', 'Cesantia y Vejez', 'I.M.S.S. empresa', 'Infonavit empresa'];
+
+            PERCEPCIONES.forEach(c => conceptos.push({nombre: c, tipo: 'Percepcion', fecha: '2024-01-01'}));
+            DEDUCCIONES.forEach(c => conceptos.push({nombre: c, tipo: 'Deduccion', fecha: '2024-01-01'}));
+            OBLIGACIONES.forEach(c => conceptos.push({nombre: c, tipo: 'Obligacion Patronal', fecha: '2024-01-01'}));
+
+            // Cargar cuentas contables por defecto
+            cuentasContables = [
+                {numero: '5101', nombre: 'Sueldos y Salarios', tipo: 'debe', concepto: 'Sueldo'},
+                {numero: '5201', nombre: 'IMSS Patronal', tipo: 'debe', concepto: 'I.M.S.S. empresa'},
+                {numero: '2101', nombre: 'Sueldos por Pagar', tipo: 'haber', concepto: ''},
+                {numero: '2103', nombre: 'ISR por Pagar', tipo: 'haber', concepto: 'I.S.R. (mes)'}
+            ];
+
+            actualizarTablas();
+            actualizarDashboard();
+            actualizarAlertaCargaNomina();
+        }
+
+        function actualizarAlertaCargaNomina() {
+            const alerta = document.getElementById('alertaCargaNomina');
+            if (!alerta) return;
+
+            if (empleados.length === 0) {
+                alerta.className = 'alert alert-danger';
+                alerta.innerHTML = '<strong>⚠️ NO PUEDES CARGAR NÓMINA:</strong> Primero debes registrar empleados en el módulo de "Empleados". El sistema necesita validar que los códigos de empleado en el archivo existan en la base de datos.';
+            } else {
+                const asalariados = empleados.filter(e => e.tipo === 'asalariado').length;
+                const asimilados = empleados.filter(e => e.tipo === 'asimilado').length;
+                
+                alerta.className = 'alert alert-success';
+                alerta.innerHTML = '<strong>✓ Sistema listo:</strong> Hay ' + empleados.length + ' empleado(s) registrado(s):<br>' +
+                                  '• <strong>' + asalariados + '</strong> Asalariado(s)<br>' +
+                                  '• <strong>' + asimilados + '</strong> Asimilado(s) a Salario<br>' +
+                                  '<small>Selecciona el tipo de nómina y los códigos de empleado serán validados automáticamente.</small>';
+            }
+        }
+
+        function showModule(moduleId) {
+            document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById(moduleId).classList.add('active');
+            event.target.closest('.menu-item').classList.add('active');
+            if (moduleId === 'dashboard') actualizarDashboard();
+            if (moduleId === 'carga-nomina') actualizarAlertaCargaNomina();
+        }
+
+        function handleNominaFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const tipoNomina = document.getElementById('tipoNomina').value;
+
+            // VALIDACIÓN: Verificar que haya empleados registrados
+            if (empleados.length === 0) {
+                alert('⚠️ ATENCIÓN: Debes registrar empleados antes de cargar nómina.\n\nVe al módulo de "Empleados" y agrega los empleados primero.');
+                event.target.value = '';
+                return;
+            }
+
+            // VALIDACIÓN: Verificar que haya empleados del tipo seleccionado
+            const empleadosTipo = empleados.filter(e => e.tipo === tipoNomina);
+            if (empleadosTipo.length === 0) {
+                const tipoTexto = tipoNomina === 'asalariado' ? 'Asalariados' : 'Asimilados a Salario';
+                alert('⚠️ ATENCIÓN: No hay empleados de tipo "' + tipoTexto + '" registrados.\n\nPrimero registra empleados de este tipo en el módulo de "Empleados".');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                if (jsonData.length === 0) {
+                    alert('El archivo no contiene datos');
+                    return;
+                }
+
+                // VALIDACIÓN: Verificar que todos los códigos de empleado existan
+                const codigosArchivo = jsonData.map(row => row.Codigo || row.Código);
+                const codigosEmpleadosTipo = empleadosTipo.map(e => e.codigo);
+                const codigosInvalidos = codigosArchivo.filter(codigo => !codigosEmpleadosTipo.includes(codigo));
+
+                if (codigosInvalidos.length > 0) {
+                    const tipoTexto = tipoNomina === 'asalariado' ? 'Asalariados' : 'Asimilados a Salario';
+                    const mensaje = '⚠️ ERROR: Se encontraron códigos de empleado que no corresponden al tipo "' + tipoTexto + '":\n\n' + 
+                                  codigosInvalidos.join(', ') + 
+                                  '\n\nVerifica que:\n1. Estos empleados estén registrados en el sistema\n2. Sean del tipo correcto (' + tipoTexto + ')';
+                    alert(mensaje);
+                    event.target.value = '';
+                    return;
+                }
+
+                const headers = Object.keys(jsonData[0]);
+                const conceptosActuales = conceptos.map(c => c.nombre);
+                const nuevosConceptos = headers.filter(h => 
+                    !conceptosActuales.includes(h) && 
+                    h !== 'Codigo' && 
+                    h !== 'Código' &&
+                    h !== 'Empleado' &&
+                    !h.includes('TOTAL') &&
+                    !h.includes('NETO')
+                );
+
+                if (nuevosConceptos.length > 0) {
+                    mostrarValidacionConceptos(nuevosConceptos, jsonData);
+                } else {
+                    procesarNomina(jsonData);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function mostrarValidacionConceptos(nuevosConceptos, data) {
+            tempNominaData = data;
+            tempNuevosConceptos = nuevosConceptos;
+
+            const container = document.getElementById('conceptosNuevos');
+            container.innerHTML = '';
+
+            nuevosConceptos.forEach(concepto => {
+                const div = document.createElement('div');
+                div.className = 'checkbox-item';
+                div.innerHTML = '<input type="checkbox" id="concepto_' + concepto + '" value="' + concepto + '" checked><label for="concepto_' + concepto + '">' + concepto + '</label>';
+                container.appendChild(div);
+            });
+
+            document.getElementById('validacionConceptos').style.display = 'block';
+        }
+
+        function confirmarCargaNomina() {
+            const checkboxes = document.querySelectorAll('#conceptosNuevos input[type="checkbox"]:checked');
+            const conceptosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
+
+            conceptosSeleccionados.forEach(concepto => {
+                let tipo = 'Otro';
+                const conceptoLower = concepto.toLowerCase();
+                
+                if (conceptoLower.includes('sueldo') || conceptoLower.includes('premio') || 
+                    conceptoLower.includes('bono') || conceptoLower.includes('aguinaldo')) {
+                    tipo = 'Percepcion';
+                } else if (conceptoLower.includes('ret.') || conceptoLower.includes('isr') || 
+                    conceptoLower.includes('imss') || conceptoLower.includes('infonavit')) {
+                    tipo = 'Deduccion';
+                } else if (conceptoLower.includes('empresa') || conceptoLower.includes('patron')) {
+                    tipo = 'Obligacion Patronal';
+                }
+
+                conceptos.push({nombre: concepto, tipo: tipo, fecha: new Date().toISOString().split('T')[0]});
+            });
+
+            procesarNomina(tempNominaData);
+            document.getElementById('validacionConceptos').style.display = 'none';
+            tempNominaData = null;
+            tempNuevosConceptos = [];
+        }
+
+        function cancelarCargaNomina() {
+            document.getElementById('validacionConceptos').style.display = 'none';
+            document.getElementById('fileNomina').value = '';
+            tempNominaData = null;
+            tempNuevosConceptos = [];
+        }
+
+        function procesarNomina(data) {
+            const tipoNomina = document.getElementById('tipoNomina').value;
+            const anio = document.getElementById('anioNomina').value;
+            const mes = document.getElementById('mesNomina').value;
+            const quincena = document.getElementById('quincenaNomina').value;
+            const periodo = anio + '-' + mes + '-' + quincena;
+            const periodoMes = anio + '-' + mes;
+            
+            data.forEach(row => {
+                const codigoEmpleado = row.Codigo || row.Código;
+                
+                // Buscar el empleado para enriquecer datos
+                const empleado = empleados.find(e => e.codigo === codigoEmpleado);
+                
+                const registro = {
+                    periodo: periodo,
+                    periodoMes: periodoMes,
+                    anio: anio,
+                    mes: mes,
+                    quincena: quincena,
+                    tipoNomina: tipoNomina,
+                    fecha: new Date().toISOString().split('T')[0],
+                    Codigo: codigoEmpleado,
+                    Empleado: row.Empleado || (empleado ? empleado.nombre : 'Desconocido'),
+                    TipoEmpleado: empleado ? empleado.tipo : tipoNomina,
+                    CentroCosto: empleado ? empleado.centroCosto : 'Sin asignar'
+                };
+                
+                Object.keys(row).forEach(key => {
+                    if (key !== 'Codigo' && key !== 'Código' && key !== 'Empleado') {
+                        registro[key] = parseFloat(row[key]) || 0;
+                    }
+                });
+                
+                nominaAcumulada.push(registro);
+            });
+
+            mostrarVistaPrevia(data);
+
+            const resultadoDiv = document.getElementById('resultadoCarga');
+            const nombreMes = getNombreMes(mes);
+            const nombreQuincena = quincena === 'Q1' ? 'Primera Quincena' : 'Segunda Quincena';
+            const tipoTexto = tipoNomina === 'asalariado' ? 'Asalariados' : 'Asimilados a Salario';
+            
+            resultadoDiv.innerHTML = '<div class="alert alert-success"><strong>✓ Carga exitosa!</strong> Se procesaron ' + data.length + ' registros de nómina de <strong>' + tipoTexto + '</strong><br>' + nombreQuincena + ' de ' + nombreMes + ' ' + anio + '<br><small>Todos los códigos de empleado fueron validados correctamente.</small></div>';
+
+            actualizarTablas();
+            actualizarDashboard();
+            actualizarSelectorPeriodos();
+
+            document.getElementById('fileNomina').value = '';
+        }
+
+        function calcularTotalesPorRegistro(registro) {
+            let percepciones = 0;
+            let deducciones = 0;
+            let obligaciones = 0;
+            let isr = 0;
+            
+            Object.keys(registro).forEach(key => {
+                if (key === 'periodo' || key === 'periodoMes' || key === 'anio' || 
+                    key === 'mes' || key === 'quincena' || key === 'fecha' || 
+                    key === 'Codigo' || key === 'Empleado' || key === 'CentroCosto' ||
+                    key === 'tipoNomina' || key === 'TipoEmpleado' ||
+                    key.includes('TOTAL') || key.includes('NETO')) {
+                    return;
+                }
+                
+                const concepto = conceptos.find(c => c.nombre === key);
+                const valor = parseFloat(registro[key]) || 0;
+                
+                if (concepto) {
+                    if (concepto.tipo === 'Percepcion') {
+                        percepciones += valor;
+                    } else if (concepto.tipo === 'Deduccion') {
+                        deducciones += valor;
+                        if (key.toLowerCase().includes('i.s.r') || key.toLowerCase().includes('isr')) {
+                            isr += valor;
+                        }
+                    } else if (concepto.tipo === 'Obligacion Patronal') {
+                        obligaciones += valor;
+                    }
+                }
+            });
+            
+            return {
+                percepciones: percepciones,
+                deducciones: deducciones,
+                obligaciones: obligaciones,
+                isr: isr,
+                neto: percepciones - deducciones
+            };
+        }
+
+        function getNombreMes(mes) {
+            const meses = {
+                '01': 'Enero', '02': 'Febrero', '03': 'Marzo', '04': 'Abril',
+                '05': 'Mayo', '06': 'Junio', '07': 'Julio', '08': 'Agosto',
+                '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre'
+            };
+            return meses[mes] || mes;
+        }
+
+        function verResumenPeriodo() {
+            const anio = document.getElementById('anioNomina').value;
+            const mes = document.getElementById('mesNomina').value;
+            const quincena = document.getElementById('quincenaNomina').value;
+            const periodo = anio + '-' + mes + '-' + quincena;
+            
+            const registros = nominaAcumulada.filter(r => r.periodo === periodo);
+            
+            if (registros.length === 0) {
+                alert('No hay datos cargados para este periodo');
+            } else {
+                const nombreMes = getNombreMes(mes);
+                const nombreQuincena = quincena === 'Q1' ? 'Primera Quincena' : 'Segunda Quincena';
+                alert('Periodo ya cargado: ' + nombreQuincena + ' de ' + nombreMes + ' ' + anio + '\n\nRegistros: ' + registros.length + ' empleados');
+            }
+        }
+
+        function actualizarSelectorPeriodos() {
+            const selector = document.getElementById('periodoAsiento');
+            const periodosUnicos = [...new Set(nominaAcumulada.map(r => r.periodo))].sort().reverse();
+            
+            selector.innerHTML = '<option value="">Seleccione un periodo</option>';
+            
+            periodosUnicos.forEach(periodo => {
+                const partes = periodo.split('-');
+                const anio = partes[0];
+                const mes = partes[1];
+                const quincena = partes[2];
+                const nombreMes = getNombreMes(mes);
+                const nombreQuincena = quincena === 'Q1' ? '1ra Quincena' : '2da Quincena';
+                
+                const option = document.createElement('option');
+                option.value = periodo;
+                option.textContent = nombreMes + ' ' + anio + ' - ' + nombreQuincena;
+                selector.appendChild(option);
+            });
+        }
+
+        function mostrarVistaPrevia(data) {
+            if (data.length === 0) return;
+
+            const headers = Object.keys(data[0]);
+            const thead = document.getElementById('theadPreview');
+            const tbody = document.getElementById('tbodyPreview');
+
+            thead.innerHTML = '<tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr>';
+            tbody.innerHTML = '';
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                headers.forEach(header => {
+                    const td = document.createElement('td');
+                    const value = row[header];
+                    
+                    if (typeof value === 'number') {
+                        td.className = 'text-right';
+                        td.textContent = '$' + formatNumber(value.toFixed(2));
+                    } else {
+                        td.textContent = value || '-';
+                    }
+                    
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('vistaPrevia').style.display = 'block';
+        }
+
+        function mostrarFormEmpleado() {
+            document.getElementById('formEmpleado').style.display = 'block';
+        }
+
+        function cancelarEmpleado() {
+            document.getElementById('formEmpleado').style.display = 'none';
+            limpiarFormEmpleado();
+        }
+
+        function limpiarFormEmpleado() {
+            document.getElementById('empCodigo').value = '';
+            document.getElementById('empNombre').value = '';
+            document.getElementById('empTipo').value = 'asalariado';
+            document.getElementById('empCentroCosto').value = '';
+            document.getElementById('empFechaIngreso').value = '';
+            document.getElementById('empFechaBaja').value = '';
+            document.getElementById('empEstado').value = 'activo';
+        }
+
+        function guardarEmpleado() {
+            const empleado = {
+                codigo: document.getElementById('empCodigo').value.trim(),
+                nombre: document.getElementById('empNombre').value.trim(),
+                tipo: document.getElementById('empTipo').value,
+                centroCosto: document.getElementById('empCentroCosto').value.trim(),
+                fechaIngreso: document.getElementById('empFechaIngreso').value,
+                fechaBaja: document.getElementById('empFechaBaja').value,
+                estado: document.getElementById('empEstado').value
+            };
+
+            if (!empleado.codigo || !empleado.nombre || !empleado.centroCosto || !empleado.fechaIngreso) {
+                alert('⚠️ Por favor completa todos los campos obligatorios:\n- Código\n- Nombre\n- Tipo de Empleado\n- Centro de Costo\n- Fecha de Ingreso');
+                return;
+            }
+
+            // Validar que el código no exista ya
+            const existe = empleados.find(e => e.codigo === empleado.codigo);
+            if (existe) {
+                alert('⚠️ Ya existe un empleado con el código: ' + empleado.codigo);
+                return;
+            }
+
+            empleados.push(empleado);
+            actualizarTablaEmpleados();
+            actualizarFiltros();
+            actualizarAlertaCargaNomina(); // Actualizar alerta cuando se agregue un empleado
+            actualizarDashboard(); // Actualizar dashboard para reflejar el nuevo empleado
+            cancelarEmpleado();
+            
+            const tipoTexto = empleado.tipo === 'asalariado' ? 'Asalariado' : 'Asimilado a Salario';
+            alert('✓ Empleado registrado exitosamente:\n' + empleado.codigo + ' - ' + empleado.nombre + '\nTipo: ' + tipoTexto);
+        }
+
+        function calcularAntiguedad(fechaIngreso) {
+            if (!fechaIngreso) return '-';
+            const fecha = new Date(fechaIngreso);
+            const hoy = new Date();
+            const años = Math.floor((hoy - fecha) / (365.25 * 24 * 60 * 60 * 1000));
+            return años + ' años';
+        }
+
+        function eliminarEmpleado(codigo) {
+            // Verificar si hay nóminas cargadas para este empleado
+            const nominasEmpleado = nominaAcumulada.filter(n => n.Codigo === codigo);
+            
+            if (nominasEmpleado.length > 0) {
+                alert('⚠️ No puedes eliminar este empleado porque tiene ' + nominasEmpleado.length + ' registro(s) de nómina asociados.\n\nPrimero debes eliminar o transferir los registros de nómina.');
+                return;
+            }
+
+            if (confirm('¿Estás seguro de eliminar este empleado?\n\nCódigo: ' + codigo)) {
+                empleados = empleados.filter(e => e.codigo !== codigo);
+                actualizarTablaEmpleados();
+                actualizarFiltros();
+                actualizarAlertaCargaNomina();
+                actualizarDashboard();
+                alert('✓ Empleado eliminado exitosamente');
+            }
+        }
+
+        function handleBudgetFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                budgetData = jsonData;
+                actualizarTablaBudget();
+
+                const resultadoDiv = document.getElementById('resultadoBudget');
+                resultadoDiv.innerHTML = '<div class="alert alert-success"><strong>Budget cargado!</strong> Se procesaron ' + jsonData.length + ' registros.</div>';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function mostrarFormCuenta() {
+            document.getElementById('formCuenta').style.display = 'block';
+        }
+
+        function cancelarCuenta() {
+            document.getElementById('formCuenta').style.display = 'none';
+            limpiarFormCuenta();
+        }
+
+        function limpiarFormCuenta() {
+            document.getElementById('cuentaNumero').value = '';
+            document.getElementById('cuentaNombre').value = '';
+            document.getElementById('cuentaTipo').value = 'debe';
+            document.getElementById('cuentaConcepto').value = '';
+        }
+
+        function guardarCuenta() {
+            const cuenta = {
+                numero: document.getElementById('cuentaNumero').value,
+                nombre: document.getElementById('cuentaNombre').value,
+                tipo: document.getElementById('cuentaTipo').value,
+                concepto: document.getElementById('cuentaConcepto').value
+            };
+
+            if (!cuenta.numero || !cuenta.nombre) {
+                alert('Por favor completa los campos obligatorios');
+                return;
+            }
+
+            cuentasContables.push(cuenta);
+            actualizarTablaCuentas();
+            cancelarCuenta();
+        }
+
+        function eliminarCuenta(numero) {
+            if (confirm('Seguro de eliminar esta cuenta?')) {
+                cuentasContables = cuentasContables.filter(c => c.numero !== numero);
+                actualizarTablaCuentas();
+            }
+        }
+
+        function mostrarGestionTipos() {
+            document.getElementById('gestionTipos').style.display = 'block';
+            actualizarListaTipos();
+        }
+
+        function cerrarGestionTipos() {
+            document.getElementById('gestionTipos').style.display = 'none';
+        }
+
+        function actualizarListaTipos() {
+            const lista = document.getElementById('listaTipos');
+            lista.innerHTML = '';
+
+            const tiposDefecto = ['Percepcion', 'Deduccion', 'Obligacion Patronal', 'Otro'];
+
+            tiposConcepto.forEach(tipo => {
+                const esDefecto = tiposDefecto.includes(tipo);
+                const badge = document.createElement('div');
+                badge.style.cssText = 'background: ' + (esDefecto ? 'var(--morado)' : 'var(--naranja)') + '; color: white; padding: 0.5rem 1rem; border-radius: 20px; display: flex; align-items: center; gap: 0.5rem; font-weight: 600;';
+                badge.innerHTML = tipo + (esDefecto ? '' : ' <span onclick="eliminarTipo(\'' + tipo + '\')" style="cursor: pointer; margin-left: 0.25rem;">×</span>');
+                lista.appendChild(badge);
+            });
+        }
+
+        function agregarNuevoTipo() {
+            const nuevoTipo = document.getElementById('nuevoTipoConcepto').value.trim();
+
+            if (!nuevoTipo) {
+                alert('Por favor ingresa el nombre del tipo');
+                return;
+            }
+
+            if (tiposConcepto.includes(nuevoTipo)) {
+                alert('Este tipo ya existe');
+                return;
+            }
+
+            tiposConcepto.push(nuevoTipo);
+            document.getElementById('nuevoTipoConcepto').value = '';
+            actualizarListaTipos();
+            actualizarSelectoresTipo();
+            alert('Tipo agregado: ' + nuevoTipo);
+        }
+
+        function eliminarTipo(tipo) {
+            const tiposDefecto = ['Percepcion', 'Deduccion', 'Obligacion Patronal', 'Otro'];
+            if (tiposDefecto.includes(tipo)) {
+                alert('No puedes eliminar los tipos por defecto');
+                return;
+            }
+
+            const usandoTipo = conceptos.filter(c => c.tipo === tipo).length;
+            if (usandoTipo > 0) {
+                alert('No puedes eliminar este tipo porque hay ' + usandoTipo + ' conceptos usandolo');
+                return;
+            }
+
+            if (confirm('Seguro de eliminar el tipo: ' + tipo + '?')) {
+                tiposConcepto = tiposConcepto.filter(t => t !== tipo);
+                actualizarListaTipos();
+                actualizarSelectoresTipo();
+            }
+        }
+
+        function actualizarSelectoresTipo() {
+            const selectFormConcepto = document.getElementById('conceptoTipo');
+            if (selectFormConcepto) {
+                selectFormConcepto.innerHTML = tiposConcepto.map(t => '<option value="' + t + '">' + t + '</option>').join('');
+            }
+
+            const filtroTipo = document.getElementById('filtroTipoConcepto');
+            if (filtroTipo) {
+                const valorActual = filtroTipo.value;
+                filtroTipo.innerHTML = '<option value="">Todos</option>' + tiposConcepto.map(t => '<option value="' + t + '">' + t + '</option>').join('');
+                filtroTipo.value = valorActual;
+            }
+        }
+
+        function filtrarEmpleados() {
+            const filtroTipoVal = document.getElementById('filtroTipo').value.toLowerCase();
+            const filtroCosto = document.getElementById('filtroCentroCosto').value.toLowerCase();
+            const filtroEst = document.getElementById('filtroEstado').value.toLowerCase();
+            const busqueda = document.getElementById('buscarEmpleado').value.toLowerCase();
+
+            const tbody = document.getElementById('tbodyEmpleados');
+            const filas = tbody.getElementsByTagName('tr');
+
+            for (let i = 0; i < filas.length; i++) {
+                const celdas = filas[i].getElementsByTagName('td');
+                if (celdas.length > 0) {
+                    const nombre = celdas[1].textContent.toLowerCase();
+                    const tipo = celdas[2].textContent.toLowerCase();
+                    const centroCosto = celdas[3].textContent.toLowerCase();
+                    const estado = celdas[6].textContent.toLowerCase();
+
+                    const coincideNombre = nombre.includes(busqueda);
+                    const coincideTipo = !filtroTipoVal || tipo.includes(filtroTipoVal);
+                    const coincideCosto = !filtroCosto || centroCosto.includes(filtroCosto);
+                    const coincideEstado = !filtroEst || estado.includes(filtroEst);
+
+                    if (coincideNombre && coincideTipo && coincideCosto && coincideEstado) {
+                        filas[i].style.display = '';
+                    } else {
+                        filas[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        function filtrarConceptos() {
+            const filtroTipo = document.getElementById('filtroTipoConcepto').value.toLowerCase();
+            const busqueda = document.getElementById('buscarConcepto').value.toLowerCase();
+
+            const tbody = document.getElementById('tbodyConceptos');
+            const filas = tbody.getElementsByTagName('tr');
+
+            for (let i = 0; i < filas.length; i++) {
+                const celdas = filas[i].getElementsByTagName('td');
+                if (celdas.length > 0) {
+                    const nombre = celdas[0].textContent.toLowerCase();
+                    const tipo = celdas[1].getElementsByTagName('select')[0] ? celdas[1].getElementsByTagName('select')[0].value.toLowerCase() : '';
+
+                    const coincideNombre = nombre.includes(busqueda);
+                    const coincideTipo = !filtroTipo || tipo.includes(filtroTipo);
+
+                    if (coincideNombre && coincideTipo) {
+                        filas[i].style.display = '';
+                    } else {
+                        filas[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        function filtrarCostoLaboral() {
+            const filtroPeriodo = document.getElementById('filtroPeriodoCosto').value;
+            const filtroDepto = document.getElementById('filtroDeptoCosto').value.toLowerCase();
+
+            const tbody = document.getElementById('tbodyCostoLaboral');
+            const filas = tbody.getElementsByTagName('tr');
+
+            for (let i = 0; i < filas.length; i++) {
+                const celdas = filas[i].getElementsByTagName('td');
+                
+                if (filas[i].style.background === 'var(--morado)') {
+                    filas[i].style.display = '';
+                    continue;
+                }
+
+                if (celdas.length > 0) {
+                    const codigo = celdas[0].textContent;
+                    const empleado = empleados.find(e => e.codigo === codigo);
+                    const centroCosto = empleado ? empleado.centroCosto.toLowerCase() : '';
+
+                    const coincideDepto = !filtroDepto || centroCosto.includes(filtroDepto);
+
+                    if (coincideDepto) {
+                        filas[i].style.display = '';
+                    } else {
+                        filas[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        function actualizarFiltros() {
+            const centrosCosto = [...new Set(empleados.map(e => e.centroCosto))].sort();
+            
+            const filtroCentro = document.getElementById('filtroCentroCosto');
+            if (filtroCentro) {
+                filtroCentro.innerHTML = '<option value="">Todos</option>' + centrosCosto.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+            }
+
+            const filtroDepto = document.getElementById('filtroDeptoCosto');
+            if (filtroDepto) {
+                filtroDepto.innerHTML = '<option value="">Todos</option>' + centrosCosto.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+            }
+
+            const periodosMes = [...new Set(nominaAcumulada.map(r => r.periodoMes))].sort().reverse();
+            const filtroPeriodo = document.getElementById('filtroPeriodoCosto');
+            if (filtroPeriodo) {
+                filtroPeriodo.innerHTML = '<option value="">Todos los periodos</option>' + periodosMes.map(p => {
+                    const partes = p.split('-');
+                    return '<option value="' + p + '">' + getNombreMes(partes[1]) + ' ' + partes[0] + '</option>';
+                }).join('');
+            }
+
+            actualizarSelectoresTipo();
+        }
+
+        function mostrarFormConcepto() {
+            actualizarSelectoresTipo();
+            document.getElementById('formConcepto').style.display = 'block';
+        }
+
+        function cancelarConcepto() {
+            document.getElementById('formConcepto').style.display = 'none';
+            limpiarFormConcepto();
+        }
+
+        function limpiarFormConcepto() {
+            document.getElementById('conceptoNombre').value = '';
+            if (document.getElementById('conceptoTipo').options.length > 0) {
+                document.getElementById('conceptoTipo').selectedIndex = 0;
+            }
+        }
+
+        function guardarConcepto() {
+            const nombre = document.getElementById('conceptoNombre').value.trim();
+            const tipo = document.getElementById('conceptoTipo').value;
+
+            if (!nombre) {
+                alert('Por favor ingresa el nombre del concepto');
+                return;
+            }
+
+            const existe = conceptos.find(c => c.nombre.toLowerCase() === nombre.toLowerCase());
+            if (existe) {
+                alert('Este concepto ya existe');
+                return;
+            }
+
+            conceptos.push({nombre: nombre, tipo: tipo, fecha: new Date().toISOString().split('T')[0]});
+            actualizarTablaConceptos();
+            cancelarConcepto();
+        }
+
+        function cambiarTipoConcepto(index, nuevoTipo) {
+            if (conceptos[index]) {
+                conceptos[index].tipo = nuevoTipo;
+                actualizarTablaConceptos();
+                actualizarDashboard();
+                actualizarTablaCostoLaboral();
+            }
+        }
+
+        function eliminarConcepto(index) {
+            if (confirm('Seguro de eliminar este concepto?')) {
+                conceptos.splice(index, 1);
+                actualizarTablaConceptos();
+            }
+        }
+
+        function generarAsiento() {
+            const periodoSeleccionado = document.getElementById('periodoAsiento').value;
+            
+            if (!periodoSeleccionado) {
+                alert('Por favor selecciona un periodo primero');
+                return;
+            }
+
+            const tbody = document.getElementById('tbodyAsiento');
+            tbody.innerHTML = '';
+
+            const registrosPeriodo = nominaAcumulada.filter(r => r.periodo === periodoSeleccionado);
+
+            if (registrosPeriodo.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No hay datos para este periodo</td></tr>';
+                return;
+            }
+
+            let totalPercepciones = 0;
+            let totalDeducciones = 0;
+            let totalObligaciones = 0;
+            let totalISR = 0;
+
+            registrosPeriodo.forEach(reg => {
+                const totales = calcularTotalesPorRegistro(reg);
+                totalPercepciones += totales.percepciones;
+                totalDeducciones += totales.deducciones;
+                totalObligaciones += totales.obligaciones;
+                totalISR += totales.isr;
+            });
+
+            const neto = totalPercepciones - totalDeducciones;
+            const partes = periodoSeleccionado.split('-');
+            const nombreMes = getNombreMes(partes[1]);
+            const nombreQuincena = partes[2] === 'Q1' ? 'Primera Quincena' : 'Segunda Quincena';
+
+            const infoDiv = document.getElementById('infoAsiento');
+            infoDiv.innerHTML = '<div class="alert alert-info"><strong>Póliza Contable:</strong> ' + nombreQuincena + ' de ' + nombreMes + ' ' + partes[0] + ' | <strong>Empleados:</strong> ' + registrosPeriodo.length + '</div>';
+
+            const asiento = [
+                {cuenta: '5101', descripcion: 'Sueldos y Salarios', debe: totalPercepciones.toFixed(2), haber: '0.00'},
+                {cuenta: '5201', descripcion: 'Obligaciones Patronales', debe: totalObligaciones.toFixed(2), haber: '0.00'},
+                {cuenta: '2101', descripcion: 'Sueldos por Pagar (Neto)', debe: '0.00', haber: neto.toFixed(2)},
+                {cuenta: '2103', descripcion: 'ISR por Pagar', debe: '0.00', haber: totalISR.toFixed(2)},
+                {cuenta: '2102', descripcion: 'IMSS y otras retenciones', debe: '0.00', haber: (totalDeducciones - totalISR).toFixed(2)},
+                {cuenta: '2104', descripcion: 'Obligaciones Patronales por Pagar', debe: '0.00', haber: totalObligaciones.toFixed(2)}
+            ];
+
+            asiento.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td>' + item.cuenta + '</td><td>' + item.descripcion + '</td><td class="text-right">$' + formatNumber(item.debe) + '</td><td class="text-right">$' + formatNumber(item.haber) + '</td>';
+                tbody.appendChild(tr);
+            });
+
+            const totalDebe = asiento.reduce((sum, item) => sum + parseFloat(item.debe), 0);
+            const totalHaber = asiento.reduce((sum, item) => sum + parseFloat(item.haber), 0);
+
+            const trTotal = document.createElement('tr');
+            trTotal.style.fontWeight = 'bold';
+            trTotal.style.background = 'var(--gris-claro)';
+            trTotal.innerHTML = '<td colspan="2">TOTALES</td><td class="text-right">$' + formatNumber(totalDebe.toFixed(2)) + '</td><td class="text-right">$' + formatNumber(totalHaber.toFixed(2)) + '</td>';
+            tbody.appendChild(trTotal);
+        }
+
+        // MODULO SEGURO GASTOS MEDICOS
+
+        function mostrarFormPoliza() {
+            actualizarSelectEmpleadosPoliza();
+            document.getElementById('formPoliza').style.display = 'block';
+        }
+
+        function cancelarPoliza() {
+            document.getElementById('formPoliza').style.display = 'none';
+            limpiarFormPoliza();
+        }
+
+        function limpiarFormPoliza() {
+            document.getElementById('polizaEmpleado').value = '';
+            document.getElementById('polizaNumero').value = '';
+            document.getElementById('polizaVigenciaInicio').value = '';
+            document.getElementById('polizaVigenciaFin').value = '';
+            document.getElementById('polizaPrimaNeta').value = '';
+            document.getElementById('polizaRecargos').value = '';
+            document.getElementById('polizaDerechos').value = '';
+            document.getElementById('polizaGastos').value = '';
+            document.getElementById('polizaIVA').value = '';
+        }
+
+        function actualizarSelectEmpleadosPoliza() {
+            const select = document.getElementById('polizaEmpleado');
+            select.innerHTML = '<option value="">Seleccionar empleado...</option>';
+            empleados.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.codigo;
+                option.textContent = emp.codigo + ' - ' + emp.nombre;
+                select.appendChild(option);
+            });
+        }
+
+        function guardarPoliza() {
+            const codigoEmpleado = document.getElementById('polizaEmpleado').value;
+            const numero = document.getElementById('polizaNumero').value;
+            const vigenciaInicio = document.getElementById('polizaVigenciaInicio').value;
+            const vigenciaFin = document.getElementById('polizaVigenciaFin').value;
+            const primaNeta = parseFloat(document.getElementById('polizaPrimaNeta').value) || 0;
+            const recargos = parseFloat(document.getElementById('polizaRecargos').value) || 0;
+            const derechos = parseFloat(document.getElementById('polizaDerechos').value) || 0;
+            const gastos = parseFloat(document.getElementById('polizaGastos').value) || 0;
+            const iva = parseFloat(document.getElementById('polizaIVA').value) || 0;
+
+            if (!codigoEmpleado || !numero || !vigenciaInicio || !vigenciaFin) {
+                alert('Por favor completa todos los campos obligatorios');
+                return;
+            }
+
+            const importeAmortizar = primaNeta + recargos + derechos + gastos;
+            const totalConIVA = importeAmortizar + iva;
+
+            const poliza = {
+                codigoEmpleado: codigoEmpleado,
+                numero: numero,
+                vigenciaInicio: vigenciaInicio,
+                vigenciaFin: vigenciaFin,
+                primaNeta: primaNeta,
+                recargos: recargos,
+                derechos: derechos,
+                gastos: gastos,
+                iva: iva,
+                importeAmortizar: importeAmortizar,
+                totalConIVA: totalConIVA
+            };
+
+            polizasSeguro.push(poliza);
+            actualizarTablaPolizas();
+            actualizarSelectorMesesAmortizacion();
+            actualizarTablaCostoLaboral();
+            cancelarPoliza();
+        }
+
+        function eliminarPoliza(index) {
+            if (confirm('¿Seguro de eliminar esta póliza?')) {
+                polizasSeguro.splice(index, 1);
+                actualizarTablaPolizas();
+                actualizarTablaAmortizaciones();
+                actualizarTablaCostoLaboral();
+            }
+        }
+
+        function actualizarTablaPolizas() {
+            const tbody = document.getElementById('tbodyPolizas');
+            tbody.innerHTML = '';
+
+            polizasSeguro.forEach((poliza, index) => {
+                const empleado = empleados.find(e => e.codigo === poliza.codigoEmpleado);
+                const nombreEmpleado = empleado ? empleado.nombre : 'Desconocido';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${poliza.codigoEmpleado}</td>
+                    <td>${nombreEmpleado}</td>
+                    <td>${poliza.numero}</td>
+                    <td>${poliza.vigenciaInicio}</td>
+                    <td>${poliza.vigenciaFin}</td>
+                    <td class="text-right">$${formatNumber(poliza.importeAmortizar.toFixed(2))}</td>
+                    <td class="text-right">$${formatNumber(poliza.totalConIVA.toFixed(2))}</td>
+                    <td><button class="btn btn-secondary btn-sm" onclick="eliminarPoliza(${index})">Eliminar</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (polizasSeguro.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem;">No hay pólizas registradas</td></tr>';
+            }
+        }
+
+        function actualizarSelectorMesesAmortizacion() {
+            const select = document.getElementById('mesAmortizacion');
+            const mesesUnicos = new Set();
+
+            polizasSeguro.forEach(poliza => {
+                const inicio = new Date(poliza.vigenciaInicio);
+                const fin = new Date(poliza.vigenciaFin);
+
+                let fechaActual = new Date(inicio);
+                while (fechaActual <= fin) {
+                    const anio = fechaActual.getFullYear();
+                    const mes = String(fechaActual.getMonth() + 1).padStart(2, '0');
+                    mesesUnicos.add(anio + '-' + mes);
+                    fechaActual.setMonth(fechaActual.getMonth() + 1);
+                }
+            });
+
+            const mesesOrdenados = Array.from(mesesUnicos).sort().reverse();
+
+            select.innerHTML = '<option value="">Seleccionar mes...</option>';
+            mesesOrdenados.forEach(mes => {
+                const partes = mes.split('-');
+                const option = document.createElement('option');
+                option.value = mes;
+                option.textContent = getNombreMes(partes[1]) + ' ' + partes[0];
+                select.appendChild(option);
+            });
+        }
+
+       function calcularAmortizacionEmpleadoMes(codigoEmpleado, periodoMes) {
+            const [anio, mes] = periodoMes.split('-');
+            const diasEnMes = new Date(parseInt(anio), parseInt(mes), 0).getDate();
+    
+            let totalAmortizacion = 0;
+    
+            polizasSeguro.forEach(poliza => {
+                 if (poliza.codigoEmpleado !== codigoEmpleado) return;
+        
+                const empleado = empleados.find(e => e.codigo === poliza.codigoEmpleado);
+                if (!empleado) return;
+
+                const inicioVigencia = new Date(poliza.vigenciaInicio);
+                const finVigencia = new Date(poliza.vigenciaFin);
+                const inicioMes = new Date(parseInt(anio), parseInt(mes) - 1, 1);
+                const finMes = new Date(parseInt(anio), parseInt(mes), 0);
+        
+                if (finVigencia < inicioMes || inicioVigencia > finMes) {
+                    return;
+                }
+        
+                const diasTotalesPoliza = Math.ceil((finVigencia - inicioVigencia) / (1000 * 60 * 60 * 24)) + 1;
+                const importeDiario = poliza.importeAmortizar / diasTotalesPoliza;
+        
+                let diasAmortizar = diasEnMes;
+                
+                if (inicioVigencia.getFullYear() === parseInt(anio) && inicioVigencia.getMonth() + 1 === parseInt(mes)) {
+                    diasAmortizar = diasEnMes - inicioVigencia.getDate();
+                }
+        
+                if (finVigencia.getFullYear() === parseInt(anio) && finVigencia.getMonth() + 1 === parseInt(mes)) {
+                    if (inicioVigencia.getFullYear() === parseInt(anio) && inicioVigencia.getMonth() + 1 === parseInt(mes)) {
+                        diasAmortizar = finVigencia.getDate() - inicioVigencia.getDate();
+                    } else {
+                        diasAmortizar = finVigencia.getDate();
+                    }
+                }
+        
+                totalAmortizacion += importeDiario * diasAmortizar;
+            });
+            
+            return totalAmortizacion;
+        } 
+
+        function actualizarTablaAmortizaciones() {
+            const mesSeleccionado = document.getElementById('mesAmortizacion').value;
+            const tbody = document.getElementById('tbodyAmortizaciones');
+            tbody.innerHTML = '';
+        
+            if (!mesSeleccionado) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">Selecciona un mes para ver las amortizaciones</td></tr>';
+                return;
+            }
+        
+            const [anio, mes] = mesSeleccionado.split('-');
+            const diasEnMes = new Date(parseInt(anio), parseInt(mes), 0).getDate();
+        
+            let totalAmortizacion = 0;
+        
+            polizasSeguro.forEach(poliza => {
+                const empleado = empleados.find(e => e.codigo === poliza.codigoEmpleado);
+                if (!empleado) return;
+        
+                const inicioVigencia = new Date(poliza.vigenciaInicio);
+                const finVigencia = new Date(poliza.vigenciaFin);
+                const inicioMes = new Date(parseInt(anio), parseInt(mes) - 1, 1);
+                const finMes = new Date(parseInt(anio), parseInt(mes), 0);
+        
+                if (finVigencia < inicioMes || inicioVigencia > finMes) {
+                    return;
+                }
+        
+                // USAR LA FUNCIÓN AUXILIAR para calcular la amortización
+                const amortizacionMensual = calcularAmortizacionEmpleadoMes(poliza.codigoEmpleado, mesSeleccionado);
+                
+                if (amortizacionMensual === 0) return; // Si no hay amortización, no mostrar la fila
+        
+                totalAmortizacion += amortizacionMensual;
+        
+                const diasTotalesPoliza = Math.ceil((finVigencia - inicioVigencia) / (1000 * 60 * 60 * 24)) + 1;
+                const importeDiario = poliza.importeAmortizar / diasTotalesPoliza;
+        
+                let diasAmortizar = diasEnMes;
+                
+                if (inicioVigencia.getFullYear() === parseInt(anio) && inicioVigencia.getMonth() + 1 === parseInt(mes)) {
+                    diasAmortizar = diasEnMes - inicioVigencia.getDate();
+                }
+        
+                if (finVigencia.getFullYear() === parseInt(anio) && finVigencia.getMonth() + 1 === parseInt(mes)) {
+                    if (inicioVigencia.getFullYear() === parseInt(anio) && inicioVigencia.getMonth() + 1 === parseInt(mes)) {
+                        diasAmortizar = finVigencia.getDate() - inicioVigencia.getDate();
+                    } else {
+                        diasAmortizar = finVigencia.getDate();
+                    }
+                }
+        
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${poliza.codigoEmpleado}</td>
+                    <td>${empleado.nombre}</td>
+                    <td>${poliza.numero}</td>
+                    <td>${empleado.centroCosto}</td>
+                    <td class="text-right">${diasAmortizar}</td>
+                    <td class="text-right">$${formatNumber(importeDiario.toFixed(2))}</td>
+                    <td class="text-right text-bold color-morado">$${formatNumber(amortizacionMensual.toFixed(2))}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        
+            if (totalAmortizacion > 0) {
+                const trTotal = document.createElement('tr');
+                trTotal.style.fontWeight = 'bold';
+                trTotal.style.background = 'var(--gris-claro)';
+                trTotal.innerHTML = `
+                    <td colspan="6" style="text-align: right; padding-right: 1rem;">TOTAL AMORTIZACIONES DEL MES:</td>
+                    <td class="text-right text-bold color-morado">$${formatNumber(totalAmortizacion.toFixed(2))}</td>
+                `;
+                tbody.appendChild(trTotal);
+            } else {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No hay amortizaciones para este mes</td></tr>';
+            }
+        }
+        // ACTUALIZACION DE TABLAS
+
+        function actualizarTablas() {
+            actualizarTablaEmpleados();
+            actualizarTablaConceptos();
+            actualizarTablaCostoLaboral();
+            actualizarTablaCuentas();
+            actualizarTablaBudget();
+            actualizarTablaPolizas();
+            actualizarFiltros();
+        }
+
+        function actualizarTablaEmpleados() {
+            const tbody = document.getElementById('tbodyEmpleados');
+            tbody.innerHTML = '';
+
+            if (empleados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--gris);">No hay empleados registrados. Haz clic en "+ Nuevo Empleado" para comenzar.</td></tr>';
+                return;
+            }
+
+            empleados.forEach(emp => {
+                const tipoTexto = emp.tipo === 'asalariado' ? 'Asalariado' : 'Asimilado';
+                const tipoBadge = '<span class="badge ' + (emp.tipo === 'asalariado' ? 'badge-success' : 'badge-info') + '">' + tipoTexto + '</span>';
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td>' + emp.codigo + '</td><td>' + emp.nombre + '</td><td>' + tipoBadge + '</td><td>' + emp.centroCosto + '</td><td>' + emp.fechaIngreso + '</td><td>' + calcularAntiguedad(emp.fechaIngreso) + '</td><td><span class="badge ' + (emp.estado === 'activo' ? 'badge-success' : 'badge-danger') + '">' + emp.estado.toUpperCase() + '</span></td><td><button class="btn btn-secondary btn-sm" onclick="eliminarEmpleado(\'' + emp.codigo + '\')">Eliminar</button></td>';
+                tbody.appendChild(tr);
+            });
+        }
+
+        function actualizarTablaConceptos() {
+            const tbody = document.getElementById('tbodyConceptos');
+            tbody.innerHTML = '';
+
+            const contadores = {'Percepcion': 0, 'Deduccion': 0, 'Obligacion Patronal': 0, 'Otro': 0};
+
+            conceptos.forEach((concepto, index) => {
+                contadores[concepto.tipo] = (contadores[concepto.tipo] || 0) + 1;
+
+                const tr = document.createElement('tr');
+                const selectId = 'tipoConcepto_' + index;
+                
+                const selectOptions = [
+                    '<option value="Percepcion"' + (concepto.tipo === 'Percepcion' ? ' selected' : '') + '>Percepcion</option>',
+                    '<option value="Deduccion"' + (concepto.tipo === 'Deduccion' ? ' selected' : '') + '>Deduccion</option>',
+                    '<option value="Obligacion Patronal"' + (concepto.tipo === 'Obligacion Patronal' ? ' selected' : '') + '>Obligacion Patronal</option>',
+                    '<option value="Otro"' + (concepto.tipo === 'Otro' ? ' selected' : '') + '>Otro</option>'
+                ].join('');
+                
+                tr.innerHTML = '<td>' + concepto.nombre + '</td><td><select class="form-control" id="' + selectId + '" onchange="cambiarTipoConcepto(' + index + ', this.value)" style="width: auto; padding: 0.5rem;">' + selectOptions + '</select></td><td>' + concepto.fecha + '</td><td><button class="btn btn-secondary btn-sm" onclick="eliminarConcepto(' + index + ')">Eliminar</button></td>';
+                tbody.appendChild(tr);
+            });
+
+            const resumenDiv = document.getElementById('resumenConceptos');
+            if (resumenDiv) {
+                resumenDiv.innerHTML = '<div style="display: flex; gap: 1rem; flex-wrap: wrap;"><div style="background: linear-gradient(135deg, #28A745 0%, #20C997 100%); color: white; padding: 1rem 1.5rem; border-radius: 8px; font-weight: 600;">Percepciones: ' + contadores['Percepcion'] + '</div><div style="background: linear-gradient(135deg, #DC3545 0%, #E74C3C 100%); color: white; padding: 1rem 1.5rem; border-radius: 8px; font-weight: 600;">Deducciones: ' + contadores['Deduccion'] + '</div><div style="background: linear-gradient(135deg, var(--morado) 0%, var(--morado-claro) 100%); color: white; padding: 1rem 1.5rem; border-radius: 8px; font-weight: 600;">Obligaciones: ' + contadores['Obligacion Patronal'] + '</div><div style="background: linear-gradient(135deg, #6C757D 0%, #8A939B 100%); color: white; padding: 1rem 1.5rem; border-radius: 8px; font-weight: 600;">Otros: ' + contadores['Otro'] + '</div></div>';
+            }
+        }
+
+        function actualizarTablaCostoLaboral() {
+            const tbody = document.getElementById('tbodyCostoLaboral');
+            const thead = document.getElementById('theadCostoLaboral');
+            tbody.innerHTML = '';
+        
+            const datosEmpleados = {};
+            
+            nominaAcumulada.forEach(reg => {
+                const codigo = reg.Codigo;
+                const periodoMes = reg.periodoMes || (reg.anio + '-' + reg.mes);
+                const key = codigo + '-' + periodoMes;
+                
+                if (!datosEmpleados[key]) {
+                    datosEmpleados[key] = {
+                        codigo: codigo, 
+                        empleado: reg.Empleado, 
+                        periodoMes: periodoMes, 
+                        percepciones: 0, 
+                        deducciones: 0, 
+                        neto: 0, 
+                        obligaciones: 0,
+                        amortizacionSeguro: 0,
+                        provisiones: {}
+                    };
+                }
+                
+                const totales = calcularTotalesPorRegistro(reg);
+                datosEmpleados[key].percepciones += totales.percepciones;
+                datosEmpleados[key].deducciones += totales.deducciones;
+                datosEmpleados[key].neto += totales.neto;
+                datosEmpleados[key].obligaciones += totales.obligaciones;
+            });
+        
+            // Agregar amortizaciones y provisiones
+            Object.keys(datosEmpleados).forEach(key => {
+                const datos = datosEmpleados[key];
+                datos.amortizacionSeguro = calcularAmortizacionEmpleadoMes(datos.codigo, datos.periodoMes);
+                
+                const provisionesCalc = calcularProvisionesEmpleado(datos.codigo, datos.periodoMes);
+                datos.provisiones = provisionesCalc.detalle;
+                datos.totalProvisiones = provisionesCalc.total;
+            });
+        
+            // Obtener nombres únicos de provisiones para las columnas
+            const nombresProvisiones = [...new Set(provisionesMensuales.map(p => p.nombreProvision))];
+        
+            // Construir encabezado dinámico
+            let headerHTML = `
+                <tr>
+                    <th>Código</th>
+                    <th>Empleado</th>
+                    <th>Total Percepciones</th>
+                    <th>Total Deducciones</th>
+                    <th>Neto a Pagar</th>
+                    <th>Obligaciones Patronales</th>
+                    <th>Amortización Seguro</th>
+            `;
+        
+            nombresProvisiones.forEach(nombre => {
+                headerHTML += `<th>${nombre}</th>`;
+            });
+        
+            headerHTML += `<th>Costo Total Empresa</th></tr>`;
+            thead.innerHTML = headerHTML;
+        
+            const datosOrdenados = Object.values(datosEmpleados).sort((a, b) => {
+                if (a.periodoMes !== b.periodoMes) return b.periodoMes.localeCompare(a.periodoMes);
+                return a.codigo.localeCompare(b.codigo);
+            });
+        
+            let periodoActual = null;
+            let subtotalPercepciones = 0;
+            let subtotalDeducciones = 0;
+            let subtotalNeto = 0;
+            let subtotalObligaciones = 0;
+            let subtotalAmortizacion = 0;
+            let subtotalProvisiones = {};
+            let subtotalCostoTotal = 0;
+        
+            nombresProvisiones.forEach(nombre => {
+                subtotalProvisiones[nombre] = 0;
+            });
+        
+            datosOrdenados.forEach((datos, index) => {
+                if (periodoActual !== null && periodoActual !== datos.periodoMes) {
+                    const trSubtotal = document.createElement('tr');
+                    trSubtotal.style.background = 'var(--amarillo)';
+                    trSubtotal.style.fontWeight = 'bold';
+                    
+                    let subtotalHTML = `
+                        <td colspan="2" style="padding: 0.75rem 1rem; text-align: right;">SUBTOTAL DEL PERIODO:</td>
+                        <td class="text-right">$${formatNumber(subtotalPercepciones.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalDeducciones.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalNeto.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalObligaciones.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalAmortizacion.toFixed(2))}</td>
+                    `;
+        
+                    nombresProvisiones.forEach(nombre => {
+                        subtotalHTML += `<td class="text-right">$${formatNumber(subtotalProvisiones[nombre].toFixed(2))}</td>`;
+                    });
+        
+                    subtotalHTML += `<td class="text-right">$${formatNumber(subtotalCostoTotal.toFixed(2))}</td>`;
+                    
+                    trSubtotal.innerHTML = subtotalHTML;
+                    tbody.appendChild(trSubtotal);
+        
+                    // Resetear subtotales
+                    subtotalPercepciones = 0;
+                    subtotalDeducciones = 0;
+                    subtotalNeto = 0;
+                    subtotalObligaciones = 0;
+                    subtotalAmortizacion = 0;
+                    subtotalCostoTotal = 0;
+                    nombresProvisiones.forEach(nombre => {
+                        subtotalProvisiones[nombre] = 0;
+                    });
+                }
+        
+                if (periodoActual !== datos.periodoMes) {
+                    periodoActual = datos.periodoMes;
+                    const partes = datos.periodoMes.split('-');
+                    const nombreMes = getNombreMes(partes[1]);
+                    
+                    const trSeparador = document.createElement('tr');
+                    trSeparador.style.background = 'var(--morado)';
+                    trSeparador.style.color = 'white';
+                    trSeparador.style.fontWeight = 'bold';
+                    const colspanTotal = 8 + nombresProvisiones.length;
+                    trSeparador.innerHTML = `<td colspan="${colspanTotal}" style="padding: 0.75rem 1rem;">${nombreMes} ${partes[0]}</td>`;
+                    tbody.appendChild(trSeparador);
+                }
+                
+                let totalProvisionesEmpleado = datos.totalProvisiones || 0;
+                const costoTotal = datos.percepciones + datos.obligaciones + datos.amortizacionSeguro + totalProvisionesEmpleado;
+                
+                // Acumular subtotales
+                subtotalPercepciones += datos.percepciones;
+                subtotalDeducciones += datos.deducciones;
+                subtotalNeto += datos.neto;
+                subtotalObligaciones += datos.obligaciones;
+                subtotalAmortizacion += datos.amortizacionSeguro;
+                subtotalCostoTotal += costoTotal;
+        
+                let rowHTML = `
+                    <td>${datos.codigo}</td>
+                    <td>${datos.empleado}</td>
+                    <td class="text-right">$${formatNumber(datos.percepciones.toFixed(2))}</td>
+                    <td class="text-right">$${formatNumber(datos.deducciones.toFixed(2))}</td>
+                    <td class="text-right">$${formatNumber(datos.neto.toFixed(2))}</td>
+                    <td class="text-right">$${formatNumber(datos.obligaciones.toFixed(2))}</td>
+                    <td class="text-right" style="color: var(--naranja); font-weight: 600;">$${formatNumber(datos.amortizacionSeguro.toFixed(2))}</td>
+                `;
+        
+                nombresProvisiones.forEach(nombre => {
+                    const montoProvision = datos.provisiones[nombre] || 0;
+                    subtotalProvisiones[nombre] += montoProvision;
+                    rowHTML += `<td class="text-right" style="color: #17A2B8; font-weight: 600;">$${formatNumber(montoProvision.toFixed(2))}</td>`;
+                });
+        
+                rowHTML += `<td class="text-right text-bold color-morado">$${formatNumber(costoTotal.toFixed(2))}</td>`;
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = rowHTML;
+                tbody.appendChild(tr);
+        
+                if (index === datosOrdenados.length - 1) {
+                    const trSubtotal = document.createElement('tr');
+                    trSubtotal.style.background = 'var(--amarillo)';
+                    trSubtotal.style.fontWeight = 'bold';
+                    
+                    let subtotalHTML = `
+                        <td colspan="2" style="padding: 0.75rem 1rem; text-align: right;">SUBTOTAL DEL PERIODO:</td>
+                        <td class="text-right">$${formatNumber(subtotalPercepciones.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalDeducciones.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalNeto.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalObligaciones.toFixed(2))}</td>
+                        <td class="text-right">$${formatNumber(subtotalAmortizacion.toFixed(2))}</td>
+                    `;
+        
+                    nombresProvisiones.forEach(nombre => {
+                        subtotalHTML += `<td class="text-right">$${formatNumber(subtotalProvisiones[nombre].toFixed(2))}</td>`;
+                    });
+        
+                    subtotalHTML += `<td class="text-right">$${formatNumber(subtotalCostoTotal.toFixed(2))}</td>`;
+                    
+                    trSubtotal.innerHTML = subtotalHTML;
+                    tbody.appendChild(trSubtotal);
+                }
+            });
+        
+            if (Object.keys(datosEmpleados).length === 0) {
+                const colspanTotal = 8 + nombresProvisiones.length;
+                tbody.innerHTML = `<tr><td colspan="${colspanTotal}" style="text-align: center; padding: 2rem;">No hay datos de nómina cargados</td></tr>`;
+            }
+        }
+
+        function actualizarTablaCuentas() {
+            const tbody = document.getElementById('tbodyCuentas');
+            tbody.innerHTML = '';
+
+            cuentasContables.forEach(cuenta => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td>' + cuenta.numero + '</td><td>' + cuenta.nombre + '</td><td>' + cuenta.tipo.toUpperCase() + '</td><td>' + (cuenta.concepto || '-') + '</td><td><button class="btn btn-secondary btn-sm" onclick="eliminarCuenta(\'' + cuenta.numero + '\')">Eliminar</button></td>';
+                tbody.appendChild(tr);
+            });
+        }
+
+        function actualizarTablaBudget() {
+            const tbody = document.getElementById('tbodyBudget');
+            tbody.innerHTML = '';
+
+            budgetData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td>' + (item.Mes || '-') + '</td><td>' + (item['Cuenta Contable'] || '-') + '</td><td>' + (item['Centro de Costo'] || '-') + '</td><td class="text-right">$' + formatNumber((item['Importe MXN'] || 0)) + '</td><td class="text-right">$' + formatNumber((item['Importe USD'] || 0)) + '</td>';
+                tbody.appendChild(tr);
+            });
+        }
+
+        let chartDepartamentos, chartMensual, chartBudget;
+
+        function actualizarDashboard() {
+            const empleadosActivos = empleados.filter(e => e.estado === 'activo').length;
+            document.getElementById('totalEmpleados').textContent = empleadosActivos;
+
+            // Validar si no hay empleados
+            if (empleados.length === 0) {
+                document.getElementById('totalPercepciones').textContent = '$0.00';
+                document.getElementById('totalObligaciones').textContent = '$0.00';
+                document.getElementById('costoTotal').textContent = '$0.00';
+                
+                // Mostrar advertencia en el dashboard
+                const alertDiv = document.querySelector('#dashboard .alert');
+                if (alertDiv) {
+                    alertDiv.className = 'alert alert-warning';
+                    alertDiv.innerHTML = '<strong>⚠️ Atención:</strong> No hay empleados registrados en el sistema. Ve al módulo de <strong>Empleados</strong> para comenzar a registrarlos. Los empleados son la base para cargar nómina y generar reportes.';
+                }
+                return;
+            }
+
+            const datosPorMes = {};
+            nominaAcumulada.forEach(reg => {
+                const periodoMes = reg.periodoMes || (reg.anio + '-' + reg.mes);
+                if (!datosPorMes[periodoMes]) datosPorMes[periodoMes] = {percepciones: 0, obligaciones: 0};
+                
+                const totales = calcularTotalesPorRegistro(reg);
+                datosPorMes[periodoMes].percepciones += totales.percepciones;
+                datosPorMes[periodoMes].obligaciones += totales.obligaciones;
+            });
+
+            const mesesOrdenados = Object.keys(datosPorMes).sort().reverse();
+            const mesActual = mesesOrdenados[0];
+            
+            let totalPercepciones = 0;
+            let totalObligaciones = 0;
+
+            if (mesActual) {
+                totalPercepciones = datosPorMes[mesActual].percepciones;
+                totalObligaciones = datosPorMes[mesActual].obligaciones;
+            }
+
+            const costoTotal = totalPercepciones + totalObligaciones;
+
+            document.getElementById('totalPercepciones').textContent = '$' + formatNumber(totalPercepciones.toFixed(2));
+            document.getElementById('totalObligaciones').textContent = '$' + formatNumber(totalObligaciones.toFixed(2));
+            document.getElementById('costoTotal').textContent = '$' + formatNumber(costoTotal.toFixed(2));
+
+            // Restaurar mensaje normal si hay empleados
+            const alertDiv = document.querySelector('#dashboard .alert');
+            if (alertDiv && empleados.length > 0) {
+                alertDiv.className = 'alert alert-info';
+                alertDiv.innerHTML = '<strong>Nota:</strong> Todos los totales se calculan sumando cada concepto según su clasificación en el módulo de Conceptos.';
+            }
+
+            const deptos = {};
+            empleados.forEach(emp => {
+                if (!deptos[emp.centroCosto]) deptos[emp.centroCosto] = {percepciones: 0, obligaciones: 0};
+                
+                const registros = nominaAcumulada.filter(n => n.Codigo === emp.codigo);
+                registros.forEach(reg => {
+                    const totales = calcularTotalesPorRegistro(reg);
+                    deptos[emp.centroCosto].percepciones += totales.percepciones;
+                    deptos[emp.centroCosto].obligaciones += totales.obligaciones;
+                });
+            });
+
+            const labelsDeptos = Object.keys(deptos);
+            const dataDeptos = labelsDeptos.map(d => deptos[d].percepciones + deptos[d].obligaciones);
+
+            if (chartDepartamentos) chartDepartamentos.destroy();
+            const ctxDept = document.getElementById('chartDepartamentos').getContext('2d');
+            chartDepartamentos = new Chart(ctxDept, {
+                type: 'bar',
+                data: {labels: labelsDeptos, datasets: [{label: 'Costo Total', data: dataDeptos, backgroundColor: ['#FF6B35', '#F7B801', '#7B2CBF']}]},
+                options: {responsive: true, maintainAspectRatio: false, scales: {y: {beginAtZero: true, ticks: {callback: function(value) {return '$' + formatNumber(value);}}}}}
+            });
+
+            const ultimosMeses = mesesOrdenados.slice(0, 6).reverse();
+            const labelsGrafica = ultimosMeses.map(m => getNombreMes(m.split('-')[1]).substring(0, 3));
+            const datosGrafica = ultimosMeses.map(m => datosPorMes[m].percepciones + datosPorMes[m].obligaciones);
+
+            if (chartMensual) chartMensual.destroy();
+            const ctxMensual = document.getElementById('chartMensual').getContext('2d');
+            chartMensual = new Chart(ctxMensual, {
+                type: 'line',
+                data: {labels: labelsGrafica.length > 0 ? labelsGrafica : ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'], datasets: [{label: 'Costo Mensual', data: datosGrafica.length > 0 ? datosGrafica : [280000, 285000, 282000, 290000, 288000, costoTotal], borderColor: '#7B2CBF', backgroundColor: 'rgba(123, 44, 191, 0.1)', tension: 0.4, fill: true}]},
+                options: {responsive: true, maintainAspectRatio: false, scales: {y: {beginAtZero: true, ticks: {callback: function(value) {return '$' + formatNumber(value);}}}}}
+            });
+
+            if (chartBudget) chartBudget.destroy();
+            const ctxBudget = document.getElementById('chartBudget').getContext('2d');
+            chartBudget = new Chart(ctxBudget, {
+                type: 'bar',
+                data: {labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [{label: 'Budget', data: [300000, 305000, 310000, 315000], backgroundColor: '#F7B801'}, {label: 'Real', data: [295000, 302000, costoTotal, 0], backgroundColor: '#FF6B35'}]},
+                options: {responsive: true, maintainAspectRatio: false, scales: {y: {beginAtZero: true, ticks: {callback: function(value) {return '$' + formatNumber(value);}}}}}
+            });
+        }
+
+        function formatNumber(num) {
+            return parseFloat(num).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        // ==================== MÓDULO DE PROVISIONES ====================
+        
+        function mostrarConfigProvisiones() {
+            actualizarListaProvisionesConfig();
+            document.getElementById('modalConfigProvisiones').classList.add('active');
+        }
+        
+        function cerrarModalConfigProvisiones() {
+            document.getElementById('modalConfigProvisiones').classList.remove('active');
+            document.getElementById('nuevaProvisionNombre').value = '';
+            document.getElementById('nuevaProvisionTipo').value = 'asalariado';
+        }
+        
+        function guardarTipoProvision() {
+            const nombre = document.getElementById('nuevaProvisionNombre').value.trim();
+            const tipo = document.getElementById('nuevaProvisionTipo').value;
+        
+            if (!nombre) {
+                alert('Por favor ingresa el nombre de la provisión');
+                return;
+            }
+        
+            // Verificar si ya existe
+            const existe = provisionesConfig.find(p => p.nombre.toLowerCase() === nombre.toLowerCase());
+            if (existe) {
+                alert('Ya existe una provisión con este nombre');
+                return;
+            }
+        
+            provisionesConfig.push({
+                nombre: nombre,
+                tipo: tipo,
+                fecha: new Date().toISOString().split('T')[0]
+            });
+        
+            document.getElementById('nuevaProvisionNombre').value = '';
+            actualizarListaProvisionesConfig();
+            actualizarSelectProvisionTipo();
+            alert('✓ Tipo de provisión agregado: ' + nombre);
+        }
+        
+        function eliminarTipoProvision(index) {
+            const provision = provisionesConfig[index];
+            
+            // Verificar si hay provisiones mensuales usando este tipo
+            const enUso = provisionesMensuales.filter(p => p.nombreProvision === provision.nombre).length;
+            
+            if (enUso > 0) {
+                alert('⚠️ No puedes eliminar este tipo porque hay ' + enUso + ' provisión(es) mensual(es) registrada(s) con este tipo.');
+                return;
+            }
+        
+            if (confirm('¿Seguro de eliminar el tipo: ' + provision.nombre + '?')) {
+                provisionesConfig.splice(index, 1);
+                actualizarListaProvisionesConfig();
+                actualizarSelectProvisionTipo();
+            }
+        }
+        
+        function actualizarListaProvisionesConfig() {
+            const lista = document.getElementById('listaProvisionesConfig');
+            lista.innerHTML = '';
+        
+            if (provisionesConfig.length === 0) {
+                lista.innerHTML = '<p style="color: var(--gris); text-align: center; padding: 1rem;">No hay tipos de provisiones configurados</p>';
+                return;
+            }
+        
+            provisionesConfig.forEach((provision, index) => {
+                const tipoTexto = provision.tipo === 'asalariado' ? 'Asalariados' : 
+                                 provision.tipo === 'asimilado' ? 'Asimilados' : 'Ambos Tipos';
+                
+                const div = document.createElement('div');
+                div.style.cssText = 'background: var(--fondo); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;';
+                div.innerHTML = `
+                    <div>
+                        <strong style="color: var(--morado);">${provision.nombre}</strong>
+                        <span class="provision-badge ${provision.tipo}">${tipoTexto}</span>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="eliminarTipoProvision(${index})">Eliminar</button>
+                `;
+                lista.appendChild(div);
+            });
+        }
+        
+        function mostrarFormProvision() {
+            if (provisionesConfig.length === 0) {
+                alert('⚠️ Primero debes configurar los tipos de provisiones.\n\nHaz clic en "⚙️ Configurar Provisiones"');
+                return;
+            }
+        
+            actualizarSelectProvisionTipo();
+            actualizarTablaProvisionesRegistradas();
+            document.getElementById('modalProvisionMensual').classList.add('active');
+        }
+        
+        function cerrarModalProvision() {
+            document.getElementById('modalProvisionMensual').classList.remove('active');
+            document.getElementById('provisionTipoSelect').value = '';
+            document.getElementById('provisionMonto').value = '';
+        }
+        
+        function actualizarSelectProvisionTipo() {
+            const select = document.getElementById('provisionTipoSelect');
+            select.innerHTML = '<option value="">Seleccionar tipo...</option>';
+            
+            provisionesConfig.forEach(provision => {
+                const option = document.createElement('option');
+                option.value = provision.nombre;
+                option.textContent = provision.nombre;
+                select.appendChild(option);
+            });
+        }
+        
+        function guardarProvisionMensual() {
+            const nombreProvision = document.getElementById('provisionTipoSelect').value;
+            const anio = document.getElementById('provisionAnio').value;
+            const mes = document.getElementById('provisionMes').value;
+            const monto = parseFloat(document.getElementById('provisionMonto').value) || 0;
+        
+            if (!nombreProvision) {
+                alert('Por favor selecciona el tipo de provisión');
+                return;
+            }
+        
+            if (monto <= 0) {
+                alert('Por favor ingresa un monto válido mayor a cero');
+                return;
+            }
+        
+            const periodoMes = anio + '-' + mes;
+            
+            // Verificar si ya existe una provisión de este tipo para este mes
+            const existe = provisionesMensuales.find(p => 
+                p.nombreProvision === nombreProvision && p.periodoMes === periodoMes
+            );
+        
+            if (existe) {
+                if (!confirm('Ya existe una provisión de "' + nombreProvision + '" para ' + getNombreMes(mes) + ' ' + anio + '.\n\n¿Deseas reemplazarla?')) {
+                    return;
+                }
+                // Eliminar la existente
+                provisionesMensuales = provisionesMensuales.filter(p => 
+                    !(p.nombreProvision === nombreProvision && p.periodoMes === periodoMes)
+                );
+            }
+        
+            const provisionConfig = provisionesConfig.find(p => p.nombre === nombreProvision);
+        
+            provisionesMensuales.push({
+                nombreProvision: nombreProvision,
+                tipoEmpleado: provisionConfig.tipo,
+                periodoMes: periodoMes,
+                anio: anio,
+                mes: mes,
+                montoTotal: monto,
+                fecha: new Date().toISOString().split('T')[0]
+            });
+        
+            document.getElementById('provisionMonto').value = '';
+            actualizarTablaProvisionesRegistradas();
+            actualizarTablaCostoLaboral();
+            alert('✓ Provisión registrada exitosamente');
+        }
+        
+        function eliminarProvisionMensual(index) {
+            if (confirm('¿Seguro de eliminar esta provisión mensual?')) {
+                provisionesMensuales.splice(index, 1);
+                actualizarTablaProvisionesRegistradas();
+                actualizarTablaCostoLaboral();
+            }
+        }
+        
+        function actualizarTablaProvisionesRegistradas() {
+            const tbody = document.getElementById('tbodyProvisionesRegistradas');
+            tbody.innerHTML = '';
+        
+            if (provisionesMensuales.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 1rem;">No hay provisiones registradas</td></tr>';
+                return;
+            }
+        
+            // Ordenar por periodo descendente
+            const provisionesOrdenadas = [...provisionesMensuales].sort((a, b) => 
+                b.periodoMes.localeCompare(a.periodoMes)
+            );
+        
+            provisionesOrdenadas.forEach((provision, index) => {
+                const partes = provision.periodoMes.split('-');
+                const nombreMes = getNombreMes(partes[1]);
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${nombreMes} ${partes[0]}</td>
+                    <td>${provision.nombreProvision}</td>
+                    <td class="text-right">$${formatNumber(provision.montoTotal.toFixed(2))}</td>
+                    <td><button class="btn btn-secondary btn-sm" onclick="eliminarProvisionMensual(${provisionesMensuales.indexOf(provision)})">Eliminar</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        function calcularProvisionesEmpleado(codigoEmpleado, periodoMes) {
+            const empleado = empleados.find(e => e.codigo === codigoEmpleado);
+            if (!empleado) return {};
+        
+            // Obtener el sueldo mensual del empleado para el periodo
+            const registrosMes = nominaAcumulada.filter(r => 
+                r.Codigo === codigoEmpleado && r.periodoMes === periodoMes
+            );
+        
+            let sueldoMensual = 0;
+            registrosMes.forEach(reg => {
+                const totales = calcularTotalesPorRegistro(reg);
+                sueldoMensual += totales.percepciones;
+            });
+        
+            // Obtener provisiones del mes
+            const provisionesMes = provisionesMensuales.filter(p => p.periodoMes === periodoMes);
+        
+            const provisionesCalculadas = {};
+            let totalProvisiones = 0;
+        
+            provisionesMes.forEach(provision => {
+                // Verificar si la provisión aplica para este tipo de empleado
+                const aplicaProvisión = 
+                    provision.tipoEmpleado === 'ambos' || 
+                    provision.tipoEmpleado === empleado.tipo;
+        
+                if (!aplicaProvisión) {
+                    provisionesCalculadas[provision.nombreProvision] = 0;
+                    return;
+                }
+        
+                // Calcular el total de sueldos de empleados que aplican para esta provisión
+                const empleadosAplican = empleados.filter(e => 
+                    provision.tipoEmpleado === 'ambos' || provision.tipoEmpleado === e.tipo
+                );
+        
+                let totalSueldosAplican = 0;
+                empleadosAplican.forEach(emp => {
+                    const registros = nominaAcumulada.filter(r => 
+                        r.Codigo === emp.codigo && r.periodoMes === periodoMes
+                    );
+                    registros.forEach(reg => {
+                        const totales = calcularTotalesPorRegistro(reg);
+                        totalSueldosAplican += totales.percepciones;
+                    });
+                });
+        
+                // Calcular proporción
+                const montoProvision = totalSueldosAplican > 0 
+                    ? (sueldoMensual / totalSueldosAplican) * provision.montoTotal 
+                    : 0;
+        
+                provisionesCalculadas[provision.nombreProvision] = montoProvision;
+                totalProvisiones += montoProvision;
+            });
+        
+            return {
+                detalle: provisionesCalculadas,
+                total: totalProvisiones
+            };
+        }
+        
+        // Modificar la función actualizarTablaCostoLaboral para incluir provisiones
+        // REEMPLAZAR COMPLETAMENTE la función existente
+
+     // ==================== EXPORTACIÓN A EXCEL ====================
+
+        // ==================== FILTROS DE EXPORTACIÓN ====================
+        
+        function mostrarModalFiltrosExportacion() {
+            // Verificar si hay datos
+            if (nominaAcumulada.length === 0) {
+                alert('⚠️ No hay datos de nómina para exportar');
+                return;
+            }
+        
+            // Poblar checkboxes de periodos
+            const periodos = [...new Set(nominaAcumulada.map(r => r.periodoMes))].sort().reverse();
+            const containerPeriodos = document.getElementById('checkboxesPeriodos');
+            containerPeriodos.innerHTML = '';
+        
+            periodos.forEach(periodo => {
+                const partes = periodo.split('-');
+                const nombreMes = getNombreMes(partes[1]);
+                
+                const label = document.createElement('label');
+                label.style.cssText = 'display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;';
+                label.innerHTML = `
+                    <input type="checkbox" class="checkbox-periodo" value="${periodo}" checked>
+                    ${nombreMes} ${partes[0]}
+                `;
+                containerPeriodos.appendChild(label);
+            });
+        
+            // Poblar checkboxes de centros de costo
+            const centros = [...new Set(empleados.map(e => e.centroCosto))].sort();
+            const containerCentros = document.getElementById('checkboxesCentros');
+            containerCentros.innerHTML = '';
+        
+            centros.forEach(centro => {
+                const label = document.createElement('label');
+                label.style.cssText = 'display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;';
+                label.innerHTML = `
+                    <input type="checkbox" class="checkbox-centro" value="${centro}" checked>
+                    ${centro}
+                `;
+                containerCentros.appendChild(label);
+            });
+        
+            document.getElementById('modalFiltrosExportacion').classList.add('active');
+        }
+        
+        function cerrarModalFiltrosExportacion() {
+            document.getElementById('modalFiltrosExportacion').classList.remove('active');
+        }
+        
+        function toggleFiltrosPeriodos() {
+            const todosPeriodos = document.getElementById('filtroTodosPeriodos').checked;
+            const selector = document.getElementById('selectorPeriodos');
+            
+            if (todosPeriodos) {
+                selector.style.display = 'none';
+                // Marcar todos los checkboxes
+                document.querySelectorAll('.checkbox-periodo').forEach(cb => cb.checked = true);
+            } else {
+                selector.style.display = 'block';
+            }
+        }
+        
+        function toggleFiltrosCentros() {
+            const todosCentros = document.getElementById('filtroTodosCentros').checked;
+            const selector = document.getElementById('selectorCentros');
+            
+            if (todosCentros) {
+                selector.style.display = 'none';
+                // Marcar todos los checkboxes
+                document.querySelectorAll('.checkbox-centro').forEach(cb => cb.checked = true);
+            } else {
+                selector.style.display = 'block';
+            }
+        }
+        
+        function obtenerFiltrosSeleccionados() {
+            // Obtener periodos seleccionados
+            const periodos = [];
+            if (document.getElementById('filtroTodosPeriodos').checked) {
+                // Todos los periodos
+                document.querySelectorAll('.checkbox-periodo').forEach(cb => {
+                    periodos.push(cb.value);
+                });
+            } else {
+                // Solo los marcados
+                document.querySelectorAll('.checkbox-periodo:checked').forEach(cb => {
+                    periodos.push(cb.value);
+                });
+            }
+        
+            // Obtener centros seleccionados
+            const centros = [];
+            if (document.getElementById('filtroTodosCentros').checked) {
+                // Todos los centros
+                document.querySelectorAll('.checkbox-centro').forEach(cb => {
+                    centros.push(cb.value);
+                });
+            } else {
+                // Solo los marcados
+                document.querySelectorAll('.checkbox-centro:checked').forEach(cb => {
+                    centros.push(cb.value);
+                });
+            }
+        
+            // Obtener tipos de empleado
+            const tiposEmpleado = [];
+            if (document.getElementById('filtroAsalariados').checked) {
+                tiposEmpleado.push('asalariado');
+            }
+            if (document.getElementById('filtroAsimilados').checked) {
+                tiposEmpleado.push('asimilado');
+            }
+        
+            return {
+                periodos: periodos,
+                centros: centros,
+                tiposEmpleado: tiposEmpleado,
+                incluirResumen: document.getElementById('incluirResumen').checked,
+                incluirProvisiones: document.getElementById('incluirProvisiones').checked,
+                incluirSubtotales: document.getElementById('incluirSubtotales').checked
+            };
+        }
+        
+        function ejecutarExportacionFiltrada() {
+            const filtros = obtenerFiltrosSeleccionados();
+        
+            // Validar que hay al menos un filtro seleccionado
+            if (filtros.periodos.length === 0) {
+                alert('⚠️ Debes seleccionar al menos un periodo');
+                return;
+            }
+        
+            if (filtros.centros.length === 0) {
+                alert('⚠️ Debes seleccionar al menos un centro de costo');
+                return;
+            }
+        
+            if (filtros.tiposEmpleado.length === 0) {
+                alert('⚠️ Debes seleccionar al menos un tipo de empleado');
+                return;
+            }
+        
+            // Cerrar modal
+            cerrarModalFiltrosExportacion();
+        
+            // Ejecutar exportación con filtros
+            exportarCostoLaboralExcelConFiltros(filtros);
+        }
+        
+        function exportarCostoLaboralExcelConFiltros(filtros) {
+            // Preparar datos con filtros aplicados
+            const datosEmpleados = {};
+            
+            nominaAcumulada.forEach(reg => {
+                const codigo = reg.Codigo;
+                const periodoMes = reg.periodoMes || (reg.anio + '-' + reg.mes);
+                
+                // Aplicar filtro de periodo
+                if (!filtros.periodos.includes(periodoMes)) {
+                    return;
+                }
+        
+                const empleado = empleados.find(e => e.codigo === codigo);
+                
+                // Aplicar filtro de tipo de empleado
+                if (empleado && !filtros.tiposEmpleado.includes(empleado.tipo)) {
+                    return;
+                }
+        
+                // Aplicar filtro de centro de costo
+                if (empleado && !filtros.centros.includes(empleado.centroCosto)) {
+                    return;
+                }
+        
+                const key = codigo + '-' + periodoMes;
+                
+                if (!datosEmpleados[key]) {
+                    datosEmpleados[key] = {
+                        codigo: codigo, 
+                        empleado: reg.Empleado, 
+                        periodoMes: periodoMes, 
+                        percepciones: 0, 
+                        deducciones: 0, 
+                        neto: 0, 
+                        obligaciones: 0,
+                        amortizacionSeguro: 0,
+                        provisiones: {}
+                    };
+                }
+                
+                const totales = calcularTotalesPorRegistro(reg);
+                datosEmpleados[key].percepciones += totales.percepciones;
+                datosEmpleados[key].deducciones += totales.deducciones;
+                datosEmpleados[key].neto += totales.neto;
+                datosEmpleados[key].obligaciones += totales.obligaciones;
+            });
+        
+            // Verificar si hay datos después de filtrar
+            if (Object.keys(datosEmpleados).length === 0) {
+                alert('⚠️ No hay datos que coincidan con los filtros seleccionados');
+                return;
+            }
+        
+            // Agregar amortizaciones y provisiones
+            Object.keys(datosEmpleados).forEach(key => {
+                const datos = datosEmpleados[key];
+                const empleado = empleados.find(e => e.codigo === datos.codigo);
+                datos.centroCosto = empleado ? empleado.centroCosto : 'Sin asignar';
+                datos.tipoEmpleado = empleado ? (empleado.tipo === 'asalariado' ? 'Asalariado' : 'Asimilado') : '';
+                datos.amortizacionSeguro = calcularAmortizacionEmpleadoMes(datos.codigo, datos.periodoMes);
+                
+                const provisionesCalc = calcularProvisionesEmpleado(datos.codigo, datos.periodoMes);
+                datos.provisiones = provisionesCalc.detalle;
+                datos.totalProvisiones = provisionesCalc.total;
+            });
+        
+            // Obtener nombres únicos de provisiones (solo las que aplican a los datos filtrados)
+            const nombresProvisiones = [...new Set(
+                provisionesMensuales
+                    .filter(p => filtros.periodos.includes(p.periodoMes))
+                    .map(p => p.nombreProvision)
+            )];
+        
+            // Ordenar datos
+            const datosOrdenados = Object.values(datosEmpleados).sort((a, b) => {
+                if (a.periodoMes !== b.periodoMes) return b.periodoMes.localeCompare(a.periodoMes);
+                return a.codigo.localeCompare(b.codigo);
+            });
+        
+            // Crear array para Excel
+            const excelData = [];
+            
+            // Encabezados
+            const headers = [
+                'Periodo',
+                'Código',
+                'Empleado',
+                'Tipo',
+                'Centro de Costo',
+                'Percepciones',
+                'Deducciones',
+                'Neto a Pagar',
+                'Obligaciones Patronales',
+                'Amortización Seguro'
+            ];
+        
+            nombresProvisiones.forEach(nombre => {
+                headers.push(nombre);
+            });
+        
+            headers.push('COSTO TOTAL EMPRESA');
+            excelData.push(headers);
+        
+            // Agregar datos con subtotales opcionales
+            let periodoActual = null;
+            let subtotalPercepciones = 0;
+            let subtotalDeducciones = 0;
+            let subtotalNeto = 0;
+            let subtotalObligaciones = 0;
+            let subtotalAmortizacion = 0;
+            let subtotalProvisiones = {};
+            let subtotalCostoTotal = 0;
+        
+            nombresProvisiones.forEach(nombre => {
+                subtotalProvisiones[nombre] = 0;
+            });
+        
+            datosOrdenados.forEach((datos, index) => {
+                // Insertar subtotal si está activado y cambia el periodo
+                if (filtros.incluirSubtotales && periodoActual !== null && periodoActual !== datos.periodoMes) {
+                    const subtotalRow = [
+                        '',
+                        '',
+                        'SUBTOTAL DEL PERIODO',
+                        '',
+                        '',
+                        subtotalPercepciones,
+                        subtotalDeducciones,
+                        subtotalNeto,
+                        subtotalObligaciones,
+                        subtotalAmortizacion
+                    ];
+        
+                    nombresProvisiones.forEach(nombre => {
+                        subtotalRow.push(subtotalProvisiones[nombre]);
+                    });
+        
+                    subtotalRow.push(subtotalCostoTotal);
+                    excelData.push(subtotalRow);
+                    excelData.push([]);
+        
+                    // Resetear subtotales
+                    subtotalPercepciones = 0;
+                    subtotalDeducciones = 0;
+                    subtotalNeto = 0;
+                    subtotalObligaciones = 0;
+                    subtotalAmortizacion = 0;
+                    subtotalCostoTotal = 0;
+                    nombresProvisiones.forEach(nombre => {
+                        subtotalProvisiones[nombre] = 0;
+                    });
+                }
+        
+                // Separador de periodo
+                if (periodoActual !== datos.periodoMes) {
+                    periodoActual = datos.periodoMes;
+                    const partes = datos.periodoMes.split('-');
+                    const nombreMes = getNombreMes(partes[1]);
+                    excelData.push([nombreMes + ' ' + partes[0]]);
+                }
+        
+                // Fila de datos
+                let totalProvisionesEmpleado = datos.totalProvisiones || 0;
+                const costoTotal = datos.percepciones + datos.obligaciones + datos.amortizacionSeguro + totalProvisionesEmpleado;
+        
+                const partes = datos.periodoMes.split('-');
+                const dataRow = [
+                    getNombreMes(partes[1]) + ' ' + partes[0],
+                    datos.codigo,
+                    datos.empleado,
+                    datos.tipoEmpleado,
+                    datos.centroCosto,
+                    datos.percepciones,
+                    datos.deducciones,
+                    datos.neto,
+                    datos.obligaciones,
+                    datos.amortizacionSeguro
+                ];
+        
+                nombresProvisiones.forEach(nombre => {
+                    const montoProvision = datos.provisiones[nombre] || 0;
+                    dataRow.push(montoProvision);
+                    subtotalProvisiones[nombre] += montoProvision;
+                });
+        
+                dataRow.push(costoTotal);
+                excelData.push(dataRow);
+        
+                // Acumular subtotales
+                subtotalPercepciones += datos.percepciones;
+                subtotalDeducciones += datos.deducciones;
+                subtotalNeto += datos.neto;
+                subtotalObligaciones += datos.obligaciones;
+                subtotalAmortizacion += datos.amortizacionSeguro;
+                subtotalCostoTotal += costoTotal;
+        
+                // Subtotal final
+                if (filtros.incluirSubtotales && index === datosOrdenados.length - 1) {
+                    const subtotalRow = [
+                        '',
+                        '',
+                        'SUBTOTAL DEL PERIODO',
+                        '',
+                        '',
+                        subtotalPercepciones,
+                        subtotalDeducciones,
+                        subtotalNeto,
+                        subtotalObligaciones,
+                        subtotalAmortizacion
+                    ];
+        
+                    nombresProvisiones.forEach(nombre => {
+                        subtotalRow.push(subtotalProvisiones[nombre]);
+                    });
+        
+                    subtotalRow.push(subtotalCostoTotal);
+                    excelData.push(subtotalRow);
+                }
+            });
+        
+            // Crear libro de Excel
+            const wb = XLSX.utils.book_new();
+        
+            // Hoja de Resumen (si está activada)
+            if (filtros.incluirResumen) {
+                const resumenData = [];
+                resumenData.push(['RESUMEN EJECUTIVO DE COSTO LABORAL']);
+                resumenData.push(['(Datos Filtrados)']);
+                resumenData.push([]);
+                resumenData.push(['Fecha de Exportación:', new Date().toLocaleDateString('es-MX')]);
+                
+                // Información de filtros aplicados
+                resumenData.push([]);
+                resumenData.push(['FILTROS APLICADOS:']);
+                resumenData.push(['Periodos:', filtros.periodos.length + ' seleccionado(s)']);
+                resumenData.push(['Centros de Costo:', filtros.centros.join(', ')]);
+                
+                const tiposTexto = filtros.tiposEmpleado.map(t => t === 'asalariado' ? 'Asalariados' : 'Asimilados').join(', ');
+                resumenData.push(['Tipos de Empleado:', tiposTexto]);
+                resumenData.push([]);
+        
+                // Totales por periodo
+                resumenData.push(['TOTALES POR PERIODO']);
+                resumenData.push(['Periodo', 'Percepciones', 'Deducciones', 'Neto', 'Obligaciones', 'Amortización', 'Provisiones', 'COSTO TOTAL']);
+        
+                const totalesPorPeriodo = {};
+                datosOrdenados.forEach(datos => {
+                    if (!totalesPorPeriodo[datos.periodoMes]) {
+                        totalesPorPeriodo[datos.periodoMes] = {
+                            percepciones: 0,
+                            deducciones: 0,
+                            neto: 0,
+                            obligaciones: 0,
+                            amortizacion: 0,
+                            provisiones: 0,
+                            total: 0
+                        };
+                    }
+        
+                    let totalProvisionesEmpleado = datos.totalProvisiones || 0;
+                    const costoTotal = datos.percepciones + datos.obligaciones + datos.amortizacionSeguro + totalProvisionesEmpleado;
+        
+                    totalesPorPeriodo[datos.periodoMes].percepciones += datos.percepciones;
+                    totalesPorPeriodo[datos.periodoMes].deducciones += datos.deducciones;
+                    totalesPorPeriodo[datos.periodoMes].neto += datos.neto;
+                    totalesPorPeriodo[datos.periodoMes].obligaciones += datos.obligaciones;
+                    totalesPorPeriodo[datos.periodoMes].amortizacion += datos.amortizacionSeguro;
+                    totalesPorPeriodo[datos.periodoMes].provisiones += totalProvisionesEmpleado;
+                    totalesPorPeriodo[datos.periodoMes].total += costoTotal;
+                });
+        
+                Object.keys(totalesPorPeriodo).sort().reverse().forEach(periodo => {
+                    const partes = periodo.split('-');
+                    const nombreMes = getNombreMes(partes[1]);
+                    const datos = totalesPorPeriodo[periodo];
+                    
+                    resumenData.push([
+                        nombreMes + ' ' + partes[0],
+                        datos.percepciones,
+                        datos.deducciones,
+                        datos.neto,
+                        datos.obligaciones,
+                        datos.amortizacion,
+                        datos.provisiones,
+                        datos.total
+                    ]);
+                });
+        
+                // Totales por centro de costo
+                resumenData.push([]);
+                resumenData.push(['TOTALES POR CENTRO DE COSTO']);
+                resumenData.push(['Centro de Costo', 'Empleados', 'COSTO TOTAL']);
+        
+                const totalesPorCentro = {};
+                datosOrdenados.forEach(datos => {
+                    if (!totalesPorCentro[datos.centroCosto]) {
+                        totalesPorCentro[datos.centroCosto] = {
+                            empleados: new Set(),
+                            total: 0
+                        };
+                    }
+        
+                    totalesPorCentro[datos.centroCosto].empleados.add(datos.codigo);
+                    
+                    let totalProvisionesEmpleado = datos.totalProvisiones || 0;
+                    const costoTotal = datos.percepciones + datos.obligaciones + datos.amortizacionSeguro + totalProvisionesEmpleado;
+                    totalesPorCentro[datos.centroCosto].total += costoTotal;
+                });
+        
+                Object.keys(totalesPorCentro).sort().forEach(centro => {
+                    const datos = totalesPorCentro[centro];
+                    resumenData.push([
+                        centro,
+                        datos.empleados.size,
+                        datos.total
+                    ]);
+                });
+        
+                const wsResumen = XLSX.utils.aoa_to_sheet(resumenData);
+                wsResumen['!cols'] = [
+                    { wch: 25 }, { wch: 15 }, { wch: 15 }, { wch: 15 },
+                    { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 18 }
+                ];
+        
+                XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen');
+            }
+        
+            // Hoja de Detalle
+            const wsDetalle = XLSX.utils.aoa_to_sheet(excelData);
+        
+            const colWidths = [
+                { wch: 15 }, { wch: 10 }, { wch: 30 }, { wch: 12 }, { wch: 20 },
+                { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 18 }
+            ];
+        
+            nombresProvisiones.forEach(() => {
+                colWidths.push({ wch: 15 });
+            });
+        
+            colWidths.push({ wch: 20 });
+        
+            wsDetalle['!cols'] = colWidths;
+        
+            XLSX.utils.book_append_sheet(wb, wsDetalle, 'Detalle Completo');
+        
+            // Hoja de Provisiones (si está activada y hay provisiones)
+            if (filtros.incluirProvisiones && provisionesMensuales.length > 0) {
+                const provisionesExport = [];
+                provisionesExport.push(['REGISTRO DE PROVISIONES MENSUALES']);
+                provisionesExport.push(['(Filtradas según periodos seleccionados)']);
+                provisionesExport.push([]);
+                provisionesExport.push(['Periodo', 'Tipo de Provisión', 'Aplica a', 'Monto Total']);
+        
+                provisionesMensuales
+                    .filter(p => filtros.periodos.includes(p.periodoMes))
+                    .sort((a, b) => b.periodoMes.localeCompare(a.periodoMes))
+                    .forEach(provision => {
+                        const partes = provision.periodoMes.split('-');
+                        const nombreMes = getNombreMes(partes[1]);
+                        const aplicaTipo = provision.tipoEmpleado === 'asalariado' ? 'Asalariados' :
+                                          provision.tipoEmpleado === 'asimilado' ? 'Asimilados' : 'Ambos Tipos';
+                        
+                        provisionesExport.push([
+                            nombreMes + ' ' + partes[0],
+                            provision.nombreProvision,
+                            aplicaTipo,
+                            provision.montoTotal
+                        ]);
+                    });
+        
+                const wsProvisiones = XLSX.utils.aoa_to_sheet(provisionesExport);
+                wsProvisiones['!cols'] = [
+                    { wch: 15 }, { wch: 25 }, { wch: 15 }, { wch: 15 }
+                ];
+        
+                XLSX.utils.book_append_sheet(wb, wsProvisiones, 'Provisiones');
+            }
+        
+            // Generar nombre del archivo
+            const fecha = new Date().toISOString().split('T')[0];
+            let nombreArchivo = 'Costo_Laboral_Filtrado_' + fecha;
+            
+            // Agregar info de filtros al nombre si es relevante
+            if (filtros.periodos.length === 1) {
+                const partes = filtros.periodos[0].split('-');
+                nombreArchivo += '_' + partes[0] + '_' + partes[1];
+            }
+            
+            nombreArchivo += '.xlsx';
+        
+            // Guardar archivo
+            XLSX.writeFile(wb, nombreArchivo);
+        
+            alert('✓ Archivo exportado exitosamente:\n' + nombreArchivo + '\n\nDatos filtrados:\n' +
+                  '• ' + Object.keys(datosEmpleados).length + ' registros\n' +
+                  '• ' + filtros.periodos.length + ' periodo(s)\n' +
+                  '• ' + filtros.centros.length + ' centro(s) de costo');
+        }
+
+
+        window.onload = function() {
+            inicializarDatos();
+            actualizarSelectorPeriodos();
+            actualizarFiltros();
+        };
+    </script>
+    
+    <script>
+        function guardarEmpleado() {
+        const empleado = {
+            codigo: document.getElementById('empCodigo').value,
+            nombre: document.getElementById('empNombre').value,
+            centroCosto: document.getElementById('empCentroCosto').value,
+            fechaIngreso: document.getElementById('empFechaIngreso').value,
+            fechaBaja: document.getElementById('empFechaBaja').value,
+            tipo: document.getElementById('empTipo').value,
+            estado: document.getElementById('empEstado').value
+        };
+        
+        fetch('http://localhost:3000/guardar-empleado', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(empleado)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+	    cancelarEmpleado(); // Limpia el formulario
+            actualizarTablas();  // Recarga la tabla
+        })
+        .catch(err => {
+            console.error('Error al guardar:', err);
+            alert('Hubo un problema al guardar el empleado.');
+        });
+        }
+        
+        function guardarNomina() {
+        const nomina = {
+            codigoEmpleado: document.getElementById('nomCodigoEmpleado').value,
+            periodo: document.getElementById('nomPeriodo').value,
+            salario: document.getElementById('nomSalario').value,
+            horasExtra: document.getElementById('nomHorasExtra').value,
+            deducciones: document.getElementById('nomDeducciones').value
+        };
+        
+        fetch('http://localhost:3000/guardar-nomina', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(nomina)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            actualizarTablas(); // Recarga la tabla
+        });
+        }
+
+        function guardarConcepto() {
+        const concepto = {
+            codigo: document.getElementById('conCodigo').value,
+            descripcion: document.getElementById('conDescripcion').value,
+            tipo: document.getElementById('conTipo').value,
+            monto: document.getElementById('conMonto').value
+        };
+        
+        fetch('http://localhost:3000/guardar-conceptos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(concepto)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            actualizarTablas();
+        });
+        }
+        
+        function guardarPresupuesto() {
+        const presupuesto = {
+            codigo: document.getElementById('budCodigo').value,
+            descripcion: document.getElementById('budDescripcion').value,
+            monto: document.getElementById('budMonto').value,
+            periodo: document.getElementById('budPeriodo').value,
+            responsable: document.getElementById('budResponsable').value
+        };
+        
+        fetch('http://localhost:3000/guardar-budget', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(presupuesto)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            actualizarTablas();
+        });
+        }
+        
+        function guardarContabilidad() {
+        const registro = {
+            fecha: document.getElementById('contFecha').value,
+            cuenta: document.getElementById('contCuenta').value,
+            descripcion: document.getElementById('contDescripcion').value,
+            tipo: document.getElementById('contTipo').value, // Debe ser 'cargo' o 'abono'
+            monto: document.getElementById('contMonto').value
+        };
+        
+        fetch('http://localhost:3000/guardar-contabilidad', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(registro)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            actualizarTablas();
+        });
+        }
+
+        function guardarSeguro() {
+        const seguro = {
+            codigoEmpleado: document.getElementById('segCodigoEmpleado').value,
+            proveedor: document.getElementById('segProveedor').value,
+            tipo: document.getElementById('segTipo').value,
+            vigenciaInicio: document.getElementById('segVigenciaInicio').value,
+            vigenciaFin: document.getElementById('segVigenciaFin').value
+        };
+        
+        fetch('http://localhost:3000/guardar-seguro', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(seguro)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            actualizarTablas();
+        });
+        }    
+
+        function guardarCuenta() {
+        const cuenta = {
+            codigo: document.getElementById('ctaCodigo').value,
+            nombre: document.getElementById('ctaNombre').value,
+            tipo: document.getElementById('ctaTipo').value,
+            estado: document.getElementById('ctaEstado').value
+        };
+        
+        fetch('http://localhost:3000/guardar-cuentas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cuenta)
+        })
+        .then(res => res.text())
+        .then(msg => {
+            alert(msg);
+            actualizarTablas();
+        });
+        }
+    </script>
+
+    <script>
+        function cargarEmpleados() {
+        fetch('http://localhost:3000/empleados')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener empleados');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodyEmpleados');
+            tbody.innerHTML = '';
+
+            if (!Array.isArray(data)) {
+                console.warn('La respuesta no es un arreglo:', data);
+                return;
+            }
+
+            data.forEach(emp => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${emp.codigo}</td>
+                <td>${emp.nombre}</td>
+                <td>${emp.tipo}</td>
+                <td>${emp.centroCosto}</td>
+                <td>${emp.fechaIngreso}</td>
+                <td>${calcularAntiguedad(emp.fechaIngreso)} años</td>
+                <td>${emp.estado}</td>
+                <td>
+                    <button class="btn btn-sm btn-danger" onclick="eliminarEmpleado('${emp.codigo}')">Eliminar</button>
+                </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar empleados:', err);
+            alert('No se pudo cargar la tabla de empleados.');
+            });
+        }
+        
+        function cargarNomina() {
+        fetch('http://localhost:3000/nomina')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener nómina');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodyNomina');
+            tbody.innerHTML = '';
+
+            data.forEach(nom => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${nom.codigoEmpleado}</td>
+                <td>${nom.periodo}</td>
+                <td>${nom.salario}</td>
+                <td>${nom.horasExtra}</td>
+                <td>${nom.deducciones}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar nómina:', err);
+            alert('No se pudo cargar la nómina.');
+            });
+        }
+        
+        function cargarConceptos() {
+        fetch('http://localhost:3000/conceptos')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener conceptos');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodyConceptos');
+            tbody.innerHTML = '';
+
+            data.forEach(con => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${con.codigo}</td>
+                <td>${con.descripcion}</td>
+                <td>${con.tipo}</td>
+                <td>${con.monto}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar conceptos:', err);
+            alert('No se pudo cargar la tabla de conceptos.');
+            });
+        }
+        
+        function cargarPresupuesto() {
+        fetch('http://localhost:3000/budget')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener presupuesto');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodyBudget');
+            tbody.innerHTML = '';
+
+            data.forEach(bud => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${bud.codigo}</td>
+                <td>${bud.descripcion}</td>
+                <td>${bud.monto}</td>
+                <td>${bud.periodo}</td>
+                <td>${bud.responsable}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar presupuesto:', err);
+            alert('No se pudo cargar el presupuesto.');
+            });
+        }
+        
+        function cargarContabilidad() {
+        fetch('http://localhost:3000/contabilidad')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener registros contables');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodyContabilidad');
+            tbody.innerHTML = '';
+
+            data.forEach(reg => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${reg.fecha}</td>
+                <td>${reg.cuenta}</td>
+                <td>${reg.descripcion}</td>
+                <td>${reg.tipo}</td>
+                <td>${reg.monto}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar contabilidad:', err);
+            alert('No se pudo cargar la contabilidad.');
+            });
+        }
+        
+        function cargarSeguro() {
+        fetch('http://localhost:3000/seguro')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener seguros');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodySeguro');
+            tbody.innerHTML = '';
+
+            data.forEach(seg => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${seg.codigoEmpleado}</td>
+                <td>${seg.proveedor}</td>
+                <td>${seg.tipo}</td>
+                <td>${seg.vigenciaInicio}</td>
+                <td>${seg.vigenciaFin}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar seguros:', err);
+            alert('No se pudo cargar la tabla de seguros.');
+            });
+        }
+
+        function cargarCuentas() {
+        fetch('http://localhost:3000/cuentas')
+            .then(res => {
+            if (!res.ok) throw new Error('Error al obtener cuentas');
+            return res.json();
+            })
+            .then(data => {
+            const tbody = document.getElementById('tbodyCuentas');
+            tbody.innerHTML = '';
+
+            data.forEach(cta => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                <td>${cta.codigo}</td>
+                <td>${cta.nombre}</td>
+                <td>${cta.tipo}</td>
+                <td>${cta.estado}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            })
+            .catch(err => {
+            console.error('Error al cargar cuentas:', err);
+            alert('No se pudo cargar la tabla de cuentas.');
+            });
+        }
+        
+
+    </script>
+
+    <script>
+    window.onload = function() {
+        actualizarTablas();
+    };
+    </script>
+
+</body>
+</html>
