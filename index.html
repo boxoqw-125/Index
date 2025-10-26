@@ -705,7 +705,7 @@
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody id="tbodyEmpleados"></tbody>
+                            <tbody id="Empleados"></tbody>
                         </table>
                     </div>
                 </div>
@@ -1912,7 +1912,7 @@
             const filtroEst = document.getElementById('filtroEstado').value.toLowerCase();
             const busqueda = document.getElementById('buscarEmpleado').value.toLowerCase();
 
-            const tbody = document.getElementById('tbodyEmpleados');
+            const tbody = document.getElementById('Empleados');
             const filas = tbody.getElementsByTagName('tr');
 
             for (let i = 0; i < filas.length; i++) {
@@ -2410,7 +2410,7 @@
         }
 
         function actualizarTablaEmpleados() {
-            const tbody = document.getElementById('tbodyEmpleados');
+            const tbody = document.getElementById('Empleados');
             tbody.innerHTML = '';
 
             if (empleados.length === 0) {
@@ -3607,6 +3607,8 @@
     </script>
     
     <script>
+
+        
         function guardarEmpleado() {
         const empleado = {
             codigo: document.getElementById('empCodigo').value,
@@ -3761,6 +3763,13 @@
     </script>
 
     <script>
+        function calcularAntiguedad(fechaIngreso) {
+            const ingreso = new Date(fechaIngreso);
+            const hoy = new Date();
+            const años = hoy.getFullYear() - ingreso.getFullYear();
+            return años;
+        } 
+    
         function cargarEmpleados() {
         fetch('http://localhost:3000/empleados')
             .then(res => {
@@ -3768,7 +3777,7 @@
             return res.json();
             })
             .then(data => {
-            const tbody = document.getElementById('tbodyEmpleados');
+            const tbody = document.getElementById('Empleados');
             tbody.innerHTML = '';
 
             if (!Array.isArray(data)) {
@@ -3970,6 +3979,7 @@
 
     <script>
     window.onload = function() {
+        cargarEmpleados();
         actualizarTablas();
     };
     </script>
